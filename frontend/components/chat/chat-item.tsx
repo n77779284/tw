@@ -2,7 +2,7 @@
 
 import * as z from "zod";
 import qs from "query-string";
-import { Member, MemberRole, Profile } from "@prisma/client";
+import type { Member, MemberRole, Profile } from "@/types";
 import { UserAvtar } from "@/components/user-avtar";
 import { ActionTooltip } from "../action-tooltip";
 import { Edit, FileIcon, ShieldAlert, ShieldCheck, Trash } from "lucide-react";
@@ -110,8 +110,8 @@ export const ChatItem: React.FC<ChatItemProps> = ({
 
   const fileType = fileUrl?.split(".").pop();
 
-  const isAdmin = currentMember.role === MemberRole.ADMIN;
-  const isModerator = currentMember.role === MemberRole.MODERATOR;
+  const isAdmin = currentMember.role === "ADMIN";
+  const isModerator = currentMember.role === "MODERATOR";
   const isOwner = currentMember.id === member.id;
   const canDeleteMessage = !deleted && (isAdmin || isModerator || isOwner);
   const canEditMessage = !deleted && isOwner && !fileUrl;

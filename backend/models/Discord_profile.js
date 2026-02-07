@@ -1,4 +1,4 @@
-const { v4: uuidv4 } = require("uuid");
+const crypto = require("crypto");
 
 module.exports = (sequelize, DataTypes) => {
   const Discord_profile = sequelize.define(
@@ -6,7 +6,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       id: {
         type: DataTypes.UUID,
-        defaultValue: () => uuidv4(),
+        defaultValue: () => crypto.randomUUID(),
         primaryKey: true,
       },
       user_id: {
@@ -20,7 +20,7 @@ module.exports = (sequelize, DataTypes) => {
       imageUrl: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
       email: { type: DataTypes.TEXT, allowNull: false, defaultValue: "" },
     },
-    { tableName: "discord_profiles", underscored: true, timestamps: true }
+    { tableName: "Discord_profile", underscored: true, timestamps: true }
   );
 
   Discord_profile.associate = function (models) {

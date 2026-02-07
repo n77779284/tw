@@ -20,6 +20,4 @@ router.post('/find-user-not-following', findUser_not_following);
 router.post('/get-notification-list', get_notificationList);
 router.post('/update-notification-list', update_notificationList);
 
-// Admin routes
-router.post('')
 module.exports = router;

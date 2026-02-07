@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { useModal } from "@/hooks/use-modal-store";
 
 const formSchema = z.object({
-  fileUrl: z.string().min(1, "Attectment is required"),
+  fileUrl: z.string().min(1, { error: "Attachment is required" }),
 });
 
 const MessageFileModal = () => {

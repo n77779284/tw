@@ -1,6 +1,6 @@
 "use client";
 
-import { Member, Message, Profile } from "@prisma/client";
+import type { Member, Message, Profile } from "@/types";
 import { ChatWelcome } from "./chat-welcome";
 import { Loader2, ServerCrash } from "lucide-react";
 import { useChatQuery } from "@/hooks/use-chat-query";

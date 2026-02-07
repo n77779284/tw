@@ -1,7 +1,8 @@
 import { currentProfilePages } from "@/lib/current-profile-pages";
-import { db } from "@/lib/db";
 import { NextApiResponseServerIo } from "@/types";
 import { NextApiRequest } from "next";
+
+const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
 export default async function handler(
   req: NextApiRequest,
@@ -13,78 +14,36 @@ export default async function handler(
   try {
     const profile = await currentProfilePages(req);
     const { content, fileUrl } = req.body;
-
     const { conversationId } = req.query;
-
     if (!profile) return res.status(401).json({ message: "Unauthorized" });
     if (!conversationId)
       return res.status(400).json({ message: "Conversation id is required" });
+    if (!content) return res.status(400).json({ message: "Content is required" });
 
-    if (!content)
-      return res.status(400).json({ message: "Content is required" });
+    const token = req.cookies?.backend_token;
+    if (!token) return res.status(401).json({ message: "Unauthorized" });
 
-    const conversation = await db.conversation.findFirst({
-      where: {
-        id: conversationId as string,
-        OR: [
-          {
-            memberOne: {
-              profileId: profile.id,
-            },
-          },
-          {
-            memberTwo: {
-              profileId: profile.id,
-            },
-          },
-        ],
+    const backendRes = await fetch(`${BACKEND}/api/discord/direct-messages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
-      include: {
-        memberOne: {
-          include: {
-            profile: true,
-          },
-        },
-        memberTwo: {
-          include: {
-            profile: true,
-          },
-        },
-      },
-    });
-
-    if (!conversation)
-      return res.status(404).json({ message: "Conversation not found" });
-
-    const member = conversation.memberOne.profileId === profile.id
-      ? conversation.memberOne
-      : conversation.memberTwo;
-
-    if (!member) return res.status(401).json({ message: "Unauthorized" });
-
-    const message = await db.directMessage.create({
-      data: {
+      body: JSON.stringify({
+        conversationId,
         content,
-        fileUrl,
-        memberId: member.id,
-        conversationId: conversation.id as string,
-      },
-      include: {
-        member: {
-          include: {
-            profile: true,
-          },
-        },
-      },
+        fileUrl: fileUrl || null,
+      }),
     });
+    const json = await backendRes.json();
+    if (!backendRes.ok) return res.status(backendRes.status).json(json);
+    const message = json.data ?? json;
 
     const channelKey = `chat:${conversationId}:messages`;
-
-    res?.socket?.server?.io.emit(channelKey, message);
-
+    res?.socket?.server?.io?.emit(channelKey, message);
     return res.status(200).json({ message });
   } catch (error) {
-    console.log("[DIRECT_MESSAGES_POST_ERROR]", error);
+    console.error("[DIRECT_MESSAGES_POST_ERROR]", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 }

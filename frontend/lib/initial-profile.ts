@@ -1,26 +1,13 @@
-import { db } from "@/lib/db";
-import { currentUser, redirectToSignIn } from "@clerk/nextjs";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getDiscordProfile } from "@/lib/backend-api";
 
+const BACKEND_TOKEN_COOKIE = "backend_token";
 
 export const initialProfile = async () => {
-  const user = await currentUser();
-
-  if (!user) return redirectToSignIn();
-
-  const profile = await db.profile.findUnique({
-    where: { userId: user.id },
-  });
-
-  if (profile) return profile;
-
-  const newProfile = await db.profile.create({
-    data: {
-      userId: user.id,
-      name: `${user.firstName} ${user.lastName}`,
-      imageUrl: user.imageUrl,
-      email: user.emailAddresses[0].emailAddress,
-    },
-  });
-
-  return newProfile;
+  const cookieStore = await cookies();
+  const token = cookieStore.get(BACKEND_TOKEN_COOKIE)?.value;
+  if (!token) redirect("/sign-in");
+  const profile = await getDiscordProfile(token);
+  return profile;
 };

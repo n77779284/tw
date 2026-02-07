@@ -28,13 +28,14 @@ import { Button } from "@/components/ui/button";
 import FileUpload from "../file-upload";
 import { useRouter } from "next/navigation";
 import { useModal } from "@/hooks/use-modal-store";
+import { createSubmitHandlerWithZodFallback } from "@/lib/utils";
 
 const formSchema = z.object({
   name: z
     .string()
-    .min(1, "Server Name is required")
-    .max(32, "Server Name is too long"),
-  imageUrl: z.string().min(1, "Server Image is required"),
+    .min(1, { error: "Server Name is required" })
+    .max(32, { error: "Server Name is too long" }),
+  imageUrl: z.string().min(1, { error: "Server Image is required" }),
 });
 
 const CreateServerModal = () => {
@@ -82,7 +83,7 @@ const CreateServerModal = () => {
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form onSubmit={createSubmitHandlerWithZodFallback(form, onSubmit)} className="space-y-8">
             <div className="space-y-8 px-6">
               <div className="flex items-center justify-center text-center">
                 <FormField

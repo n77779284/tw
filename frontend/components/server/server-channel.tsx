@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Channel, ChannelType, MemberRole, Server } from "@prisma/client";
+import type { Channel, ChannelType, MemberRole, Server } from "@/types";
 import { Edit, Hash, Lock, Mic, Trash, Video } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { ActionTooltip } from "../action-tooltip";
@@ -14,9 +14,9 @@ interface ServerChannelProps {
 }
 
 const iconMap = {
-  [ChannelType.TEXT]: Hash,
-  [ChannelType.AUDIO]: Mic,
-  [ChannelType.VIDEO]: Video,
+  ["TEXT"]: Hash,
+  ["AUDIO"]: Mic,
+  ["VIDEO"]: Video,
 };
 
 export const ServerChannel: React.FC<ServerChannelProps> = ({
@@ -57,7 +57,7 @@ export const ServerChannel: React.FC<ServerChannelProps> = ({
       >
         {channel.name}
       </p>
-      {channel.name !== "general" && role !== MemberRole.GUEST && (
+      {channel.name !== "general" && role !== "GUEST" && (
         <div className="ml-auto flex items-center gap-x-2">
           <ActionTooltip label="Edit Channel" side="top">
             <Edit

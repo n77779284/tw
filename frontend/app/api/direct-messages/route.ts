@@ -1,76 +1,31 @@
 import { currentProfile } from "@/lib/current-profile";
-import { db } from "@/lib/db";
-import { DirectMessage } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
-const MESSAGES_BATCH = 10;
+const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
 export async function GET(req: Request) {
   try {
     const profile = await currentProfile();
     const { searchParams } = new URL(req.url);
-
     const cursor = searchParams.get("cursor");
     const conversationId = searchParams.get("conversationId");
-
     if (!profile) return new NextResponse("Unauthorized", { status: 401 });
-
-    if (!conversationId)
-      return new NextResponse("Missing conversationId", { status: 400 });
-
-    let messages: DirectMessage[] = [];
-    if (cursor) {
-      messages = await db.directMessage.findMany({
-        take: MESSAGES_BATCH,
-        skip: 1,
-        cursor: {
-          id: cursor,
-        },
-        where: {
-          conversationId,
-        },
-        include: {
-          member: {
-            include: {
-              profile: true,
-            },
-          },
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
-    } else {
-      messages = await db.directMessage.findMany({
-        take: MESSAGES_BATCH,
-        where: {
-          conversationId,
-        },
-        include: {
-          member: {
-            include: {
-              profile: true,
-            },
-          },
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
-    }
-
-    let nextCursor = null;
-
-    if (messages.length === MESSAGES_BATCH) {
-      nextCursor = messages[messages.length - 1].id;
-    }
-
-    return NextResponse.json({
-      items: messages,
-      nextCursor,
+    if (!conversationId) return new NextResponse("Missing conversationId", { status: 400 });
+    const token = (await cookies()).get("backend_token")?.value;
+    if (!token) return new NextResponse("Unauthorized", { status: 401 });
+    const url = new URL(BACKEND + "/api/discord/direct-messages");
+    url.searchParams.set("conversationId", conversationId);
+    if (cursor) url.searchParams.set("cursor", cursor);
+    url.searchParams.set("limit", "10");
+    const res = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${token}` },
     });
-  } catch (error) {
-    console.log("[DIRECTMESSAGES_GET_ERROR]", error);
-    return new NextResponse("Internam Error", { status: 500 });
+    const data = await res.json();
+    if (!res.ok) return new NextResponse(data.message || "Error", { status: res.status });
+    return NextResponse.json(data.data || data);
+  } catch (e) {
+    console.error("[DIRECTMESSAGES_GET_ERROR]", e);
+    return new NextResponse("Internal Error", { status: 500 });
   }
 }

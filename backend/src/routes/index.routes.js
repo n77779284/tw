@@ -17,7 +17,8 @@ const liveRoutes = require("./live.routes")
 const hashtag_routes = require("./hashtag.routes")
 const admin_routes= require("./admin.routes") 
 const avatar_routes= require("./Avatar.routes") 
-const language_routes= require("./Language.routes"); 
+const language_routes= require("./Language.routes");
+const discord_routes = require("./discord.routes");
 const { get_Config } = require("../controller/Admin_controller/ProjectConf.controller");
 
 const router = Router();
@@ -47,7 +48,10 @@ router.use("/language", language_routes )
 // Admin routes
 router.use("/admin", admin_routes )
 
-// Conf routes 
+// Conf routes
 router.get("/project_conf", get_Config)
+
+// Discord (servers, channels, messages) — one DB, Sequelize
+router.use("/discord", discord_routes);
 
 module.exports = router;

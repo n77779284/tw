@@ -16,7 +16,17 @@ if (config.use_env_variable) {
   sequelize = new Sequelize(config.database, config.username, config.password, config);
 }
 
-fs
+const discordLoadOrder = [
+  'Discord_profile.js',
+  'Discord_server.js',
+  'Discord_member.js',
+  'Discord_channel.js',
+  'Discord_channel_message.js',
+  'Discord_conversation.js',
+  'Discord_direct_message.js',
+];
+
+const files = fs
   .readdirSync(__dirname)
   .filter(file => {
     return (
@@ -26,10 +36,19 @@ fs
       file.indexOf('.test.js') === -1
     );
   })
-  .forEach(file => {
-    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
-    db[model.name] = model;
+  .sort((a, b) => {
+    const ai = discordLoadOrder.indexOf(a);
+    const bi = discordLoadOrder.indexOf(b);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return a.localeCompare(b);
   });
+
+files.forEach(file => {
+  const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
+  db[model.name] = model;
+});
 
 Object.keys(db).forEach(modelName => {
   if (db[modelName].associate) {

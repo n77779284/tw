@@ -1,7 +1,8 @@
 import { currentProfilePages } from "@/lib/current-profile-pages";
-import { db } from "@/lib/db";
 import { NextApiResponseServerIo } from "@/types";
 import { NextApiRequest } from "next";
+
+const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
 export default async function handler(
   req: NextApiRequest,
@@ -13,71 +14,35 @@ export default async function handler(
   try {
     const profile = await currentProfilePages(req);
     const { content, fileUrl } = req.body;
-
     const { serverId, channelId } = req.query;
-
     if (!profile) return res.status(401).json({ message: "Unauthorized" });
-    if (!serverId)
-      return res.status(400).json({ message: "Server id is required" });
-    if (!channelId)
-      return res.status(400).json({ message: "Channel id is required" });
-    if (!content)
-      return res.status(400).json({ message: "Content is required" });
+    if (!serverId || !channelId)
+      return res.status(400).json({ message: "Server and channel id required" });
+    if (!content) return res.status(400).json({ message: "Content is required" });
 
-    const server = await db.server.findFirst({
-      where: {
-        id: serverId as string,
-        members: {
-          some: {
-            profileId: profile.id,
-          },
+    const token = req.cookies?.backend_token;
+    if (!token) return res.status(401).json({ message: "Unauthorized" });
+
+    const backendRes = await fetch(
+      `${BACKEND}/api/discord/channels/${channelId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      },
-      include: {
-        members: true,
-      },
-    });
-
-    if (!server) return res.status(404).json({ message: "Server not found" });
-
-    const channel = await db.channel.findFirst({
-      where: {
-        id: channelId as string,
-        serverId: server.id,
-      },
-    });
-
-    if (!channel) return res.status(404).json({ message: "Channel not found" });
-
-    const member = server.members.find(
-      (member) => member.profileId === profile.id
+        body: JSON.stringify({ content, fileUrl: fileUrl || null }),
+      }
     );
-
-    if (!member) return res.status(401).json({ message: "Unauthorized" });
-
-    const message = await db.message.create({
-      data: {
-        content,
-        fileUrl,
-        memberId: member.id,
-        channelId: channel.id as string,
-      },
-      include: {
-        member: {
-          include: {
-            profile: true,
-          },
-        },
-      },
-    });
+    const json = await backendRes.json();
+    if (!backendRes.ok) return res.status(backendRes.status).json(json);
+    const message = json.data ?? json;
 
     const channelKey = `chat:${channelId}:messages`;
-
-    res?.socket?.server?.io.emit(channelKey, message);
-
+    res?.socket?.server?.io?.emit(channelKey, message);
     return res.status(200).json({ message });
   } catch (error) {
-    console.log("[MESSAGES_POST_ERROR]", error);
+    console.error("[MESSAGES_POST_ERROR]", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 }

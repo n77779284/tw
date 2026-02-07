@@ -35,18 +35,19 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useParams, useRouter } from "next/navigation";
 import { useModal } from "@/hooks/use-modal-store";
-import { ChannelType } from "@prisma/client";
 import { useEffect } from "react";
+
+const CHANNEL_TYPES = ["TEXT", "AUDIO", "VIDEO"] as const;
 
 const formSchema = z.object({
   name: z
     .string()
-    .min(1, "Channel Name is required")
-    .max(32, "Channel Name is too long")
+    .min(1, { error: "Channel Name is required" })
+    .max(32, { error: "Channel Name is too long" })
     .refine((name) => name !== "general", {
-      message: "Channel Name cannot be 'general'",
+      error: "Channel Name cannot be 'general'",
     }),
-  type: z.nativeEnum(ChannelType),
+  type: z.enum(CHANNEL_TYPES),
 });
 
 const CreateChannelModal = () => {
@@ -65,7 +66,7 @@ const CreateChannelModal = () => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
-      type: channelType || ChannelType.TEXT,
+      type: channelType || "TEXT",
     },
   });
 
@@ -75,7 +76,7 @@ const CreateChannelModal = () => {
     if (channelType) {
       form.setValue("type", channelType);
     } else {
-      form.setValue("type", ChannelType.TEXT);
+      form.setValue("type", "TEXT");
     }
   }, [channelType, form]);
 
@@ -156,7 +157,7 @@ const CreateChannelModal = () => {
                       </FormControl>
 
                       <SelectContent>
-                        {Object.values(ChannelType).map((type) => (
+                        {CHANNEL_TYPES.map((type) => (
                           <SelectItem
                             key={type}
                             value={type}

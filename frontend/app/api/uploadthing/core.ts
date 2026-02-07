@@ -1,15 +1,22 @@
-import { auth } from "@clerk/nextjs";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { cookies } from "next/headers";
 
 const f = createUploadthing();
 
-const handleAuth = () => {
-  const { userId } = auth();
-  if (!userId) throw new Error("Unauthorized");
-  return { userId };
+const getBackend = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+
+const handleAuth = async () => {
+  const token = (await cookies()).get("backend_token")?.value;
+  if (!token) throw new Error("Unauthorized");
+  const res = await fetch(getBackend() + "/api/discord/profile", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error("Unauthorized");
+  const profile = json.data ?? json;
+  return { userId: profile.id ?? profile.userId ?? token };
 };
 
-// FileRouter for your app, can contain multiple FileRoutes
 export const ourFileRouter = {
   serverImage: f({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
     .middleware(() => handleAuth())

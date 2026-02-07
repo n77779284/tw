@@ -1,11 +1,23 @@
-import { authMiddleware } from "@clerk/nextjs";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
-// This example protects all routes including api/trpc routes
-// Please edit this to allow other routes to be public as needed.
-// See https://clerk.com/docs/references/nextjs/auth-middleware for more information about configuring your middleware
-export default authMiddleware({
-  publicRoutes: ["/api/uploadthing", "/api/socket/io"],
-});
+const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/api/auth/set-token", "/api/uploadthing", "/api/socket/io"];
+
+export function middleware(req: NextRequest) {
+  const token = req.cookies.get("backend_token")?.value;
+  const isPublic = PUBLIC_PATHS.some((p) => req.nextUrl.pathname.startsWith(p));
+
+  if (isPublic) return NextResponse.next();
+  if (!token && req.nextUrl.pathname.startsWith("/api/") && !req.nextUrl.pathname.startsWith("/api/uploadthing") && !req.nextUrl.pathname.startsWith("/api/socket")) {
+    return NextResponse.next(); // API routes check token themselves
+  }
+  if (!token) {
+    const signIn = new URL("/sign-in", req.url);
+    signIn.searchParams.set("redirect", req.nextUrl.pathname);
+    return NextResponse.redirect(signIn);
+  }
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/", "/(api|trpc)(.*)"],

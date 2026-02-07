@@ -1,114 +1,53 @@
 import { currentProfile } from "@/lib/current-profile";
-import { db } from "@/lib/db";
-import { MemberRole } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
-export async function DELETE(
+const BACKEND = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+
+export async function PATCH(
   req: Request,
-  { params }: { params: { channelId: string } }
+  { params }: { params: Promise<{ channelId: string }> }
 ) {
-  const profile = await currentProfile();
-  const { searchParams } = new URL(req.url);
-  const serverId = searchParams.get("serverId");
-
-  if (!profile) return new NextResponse("Unauthorized", { status: 401 });
-  if (!serverId) return new NextResponse("Server Id missing", { status: 400 });
-  if (!params.channelId)
-    return new NextResponse("Channel Id missing", { status: 400 });
-
   try {
-    const server = await db.server.update({
-      where: {
-        id: serverId,
-        members: {
-          some: {
-            profileId: profile.id,
-            role: {
-              in: [MemberRole.ADMIN, MemberRole.MODERATOR],
-            },
-          },
-        },
-      },
-      data: {
-        channels: {
-          delete: {
-            id: params.channelId,
-            name: {
-              not: "general",
-            },
-          },
-        },
-      },
-      include: {
-        members: {
-          include: {
-            profile: true,
-          },
-          orderBy: {
-            role: "asc",
-          },
-        },
-      },
+    const profile = await currentProfile();
+    if (!profile) return new NextResponse("Unauthorized", { status: 401 });
+    const token = (await cookies()).get("backend_token")?.value;
+    if (!token) return new NextResponse("Unauthorized", { status: 401 });
+    const { channelId } = await params;
+    const body = await req.json();
+    const res = await fetch(BACKEND + "/api/discord/channels/" + channelId, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
     });
-
-    return NextResponse.json(server);
-  } catch (error) {
-    console.log(`["CHANNEL_ID_DELETE", ${error}]`);
+    const data = await res.json();
+    if (!res.ok) return new NextResponse(data.message, { status: res.status });
+    return NextResponse.json(data.data ?? data);
+  } catch (e) {
+    console.error("[CHANNEL_PATCH]", e);
     return new NextResponse("Internal Server Error", { status: 500 });
   }
 }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: { channelId: string } }
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ channelId: string }> }
 ) {
-  const profile = await currentProfile();
-  const { searchParams } = new URL(req.url);
-  const serverId = searchParams.get("serverId");
-  const { name, type } = await req.json();
-
-  if (!profile) return new NextResponse("Unauthorized", { status: 401 });
-  if (!serverId) return new NextResponse("Server Id missing", { status: 400 });
-  if (!params.channelId)
-    return new NextResponse("Channel Id missing", { status: 400 });
-
-  if (name === "general")
-    return new NextResponse("Cannot rename general channel", { status: 400 });
-
   try {
-    const server = await db.server.update({
-      where: {
-        id: serverId,
-        members: {
-          some: {
-            profileId: profile.id,
-            role: {
-              in: [MemberRole.ADMIN, MemberRole.MODERATOR],
-            },
-          },
-        },
-      },
-      data: {
-        channels: {
-          update: {
-            where: {
-              id: params.channelId,
-              NOT: {
-                name: "general",
-              },
-            },
-            data: {
-              name,
-              type,
-            },
-          },
-        },
-      },
+    const profile = await currentProfile();
+    if (!profile) return new NextResponse("Unauthorized", { status: 401 });
+    const token = (await cookies()).get("backend_token")?.value;
+    if (!token) return new NextResponse("Unauthorized", { status: 401 });
+    const { channelId } = await params;
+    const res = await fetch(BACKEND + "/api/discord/channels/" + channelId, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
     });
-
-    return NextResponse.json(server);
-  } catch (error) {
-    console.log(`["CHANNEL_ID_PATCH", ${error}]`);
+    const data = await res.json();
+    if (!res.ok) return new NextResponse(data.message, { status: res.status });
+    return NextResponse.json(data.data ?? {});
+  } catch (e) {
+    console.error("[CHANNEL_DELETE]", e);
     return new NextResponse("Internal Server Error", { status: 500 });
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ServerWithMembersWithProfile } from "@/types";
-import { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/types";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,8 +27,8 @@ interface ServerHeaderProps {
 
 const ServerHeader: React.FC<ServerHeaderProps> = ({ server, role }) => {
   const { onOpen } = useModal();
-  const isAdmin = role === MemberRole.ADMIN;
-  const isModerator = isAdmin || role === MemberRole.MODERATOR;
+  const isAdmin = role === "ADMIN";
+  const isModerator = isAdmin || role === "MODERATOR";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="focus:outline-none2" asChild>

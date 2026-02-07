@@ -1,8 +1,8 @@
 import { currentProfile } from "@/lib/current-profile";
-import { db } from "@/lib/db";
-import { redirectToSignIn } from "@clerk/nextjs";
-import { ChannelType, MemberRole } from "@prisma/client";
+import { getServer } from "@/lib/backend-api";
+import { ChannelType, MemberRole } from "@/types";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import ServerHeader from "./server-header";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ServerSearch } from "./server-search";
@@ -17,65 +17,34 @@ interface ServerSidebarProps {
 }
 
 const iconMap = {
-  [ChannelType.TEXT]: <Hash className="mr-2 h-4 w-4" />,
-  [ChannelType.AUDIO]: <Mic className="mr-2 h-4 w-4" />,
-  [ChannelType.VIDEO]: <Video className="mr-2 h-4 w-4" />,
+  ["TEXT"]: <Hash className="mr-2 h-4 w-4" />,
+  ["AUDIO"]: <Mic className="mr-2 h-4 w-4" />,
+  ["VIDEO"]: <Video className="mr-2 h-4 w-4" />,
 };
 
 const roleIconMap = {
-  [MemberRole.GUEST]: null,
-  [MemberRole.MODERATOR]: (
+  ["GUEST"]: null,
+  ["MODERATOR"]: (
     <ShieldCheck className="mr-2 h-4 w-4 text-indigo-500" />
   ),
-  [MemberRole.ADMIN]: <ShieldAlert className="mr-2 h-4 w-4 text-rose-500" />,
+  ["ADMIN"]: <ShieldAlert className="mr-2 h-4 w-4 text-rose-500" />,
 };
 
 const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
   const profile = await currentProfile();
 
-  if (!profile) return redirectToSignIn();
-
-  const server = await db.server.findUnique({
-    where: {
-      id: serverId,
-    },
-
-    include: {
-      channels: {
-        orderBy: {
-          createdAt: "asc",
-        },
-      },
-      members: {
-        include: {
-          profile: true,
-        },
-        orderBy: {
-          role: "asc",
-        },
-      },
-    },
-  });
-
+  if (!profile) return redirect("/sign-in");
+  const token = (await cookies()).get("backend_token")?.value;
+  if (!token) return redirect("/sign-in");
+  const server = await getServer(serverId, token);
   if (!server) return redirect("/");
-
-  const textChannels = server.channels.filter(
-    (channel) => channel.type === ChannelType.TEXT
-  );
-  const audioChannels = server.channels.filter(
-    (channel) => channel.type === ChannelType.AUDIO
-  );
-  const vidioChannels = server.channels.filter(
-    (channel) => channel.type === ChannelType.VIDEO
-  );
-
-  const members = server.members.filter(
-    (member) => member.profileId !== profile.id
-  );
-
-  const role = server.members.find(
-    (member) => member.profileId === profile.id
-  )?.role;
+  const channels = server.channels ?? [];
+  const allMembers = server.members ?? [];
+  const textChannels = channels.filter((c) => c.type === "TEXT");
+  const audioChannels = channels.filter((c) => c.type === "AUDIO");
+  const vidioChannels = channels.filter((c) => c.type === "VIDEO");
+  const role = allMembers.find((m) => m.profileId === profile.id)?.role;
+  const members = allMembers.filter((m) => m.profileId !== profile.id);
 
   return (
     <div className="flex flex-col h-full text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
@@ -129,7 +98,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
           <div className="mb-2">
             <ServerSection
               sectionType="channels"
-              channelType={ChannelType.TEXT}
+              channelType="TEXT"
               role={role}
               label="Text Channels"
             />
@@ -150,7 +119,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
           <div className="mb-2">
             <ServerSection
               sectionType="channels"
-              channelType={ChannelType.AUDIO}
+              channelType="AUDIO"
               role={role}
               label="Audio Channels"
             />
@@ -171,7 +140,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
           <div className="mb-2">
             <ServerSection
               sectionType="channels"
-              channelType={ChannelType.VIDEO}
+              channelType="VIDEO"
               role={role}
               label="Video Channels"
             />

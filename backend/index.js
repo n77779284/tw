@@ -19,9 +19,9 @@ const { Op } = require('sequelize');
 const { getLanguages, createLanguageTranslation } = require("./src/service/repository/Language.service");
 const { default_entries } = require("./src/service/repository/default_entries.service");
 const { likeanalysisadvanced, Like_anaLyzer } = require("./src/controller/like_controller/like.controller");
+const { signupUser, OtpVerification } = require("./src/controller/user_controller/auth.controller");
 
-let port = process.env.Port;
-// port = 3001;    
+const port = 3001; // backend API; frontend uses 3000    
 
 // Create the HTTP server
 const server = http.createServer(app);
@@ -41,13 +41,19 @@ const io = socketIo(server, {
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+
+// Auth routes explicitly (avoid 404 from router chain)
+app.post("/api/users/signup", signupUser);
+app.post("/api/users/verfyOtp", OtpVerification);
+
+// API routes
+app.use("/api", indexRoutes);
+
 // Custom middleware for handling user/socket association
 io.use(soketAuthMiddleware);
 initSocket(io);
 
 // server files without validations first
-
-
 app.use((req, res, next) => {
     if (req.path === "/api/validate") {
         // Allow the validation route to be accessed without validation
@@ -156,15 +162,12 @@ app.use((req, res, next) => {
     });
 });
 
-
-app.use("/api", indexRoutes);
-
 // Error handling middleware
 app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(500).json({ message: "Something went wrong!", success: false });
 });
-app.get("*", (req, res) => {
+app.get("/{*path}", (req, res) => {
     const fallback = path.join(adminPath, "index.html");
     res.sendFile(fs.existsSync(fallback) ? fallback : path.join(__dirname, "admin", "index.html"));
 });

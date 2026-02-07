@@ -35,7 +35,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MemberRole } from "@prisma/client";
+import type { MemberRole } from "@/types";
 import qs from "query-string";
 import axios from "axios";
 import { useRouter } from "next/navigation";

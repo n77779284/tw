@@ -4,33 +4,29 @@ import { useEffect, useState } from "react";
 import { LiveKitRoom, VideoConference } from "@livekit/components-react";
 
 import "@livekit/components-styles";
-import { Channel } from "@prisma/client";
-import { useUser } from "@clerk/nextjs";
+import type { Channel } from "@/types";
 import { Loader2 } from "lucide-react";
 
 interface MediaRoomProps {
   chatId: string;
   video: boolean;
   audio: boolean;
+  userName?: string;
 }
 
 export const MediaRoom: React.FC<MediaRoomProps> = ({
   chatId,
   video,
   audio,
+  userName = "User",
 }) => {
-  const { user } = useUser();
   const [token, setToken] = useState("");
 
   useEffect(() => {
-    if (!user?.firstName || !user?.lastName) return;
-
-    const name = `${user.firstName} ${user.lastName}`;
-
     (async () => {
       try {
         const response = await fetch(
-          `/api/livekit?room=${chatId}&username=${name}`
+          `/api/livekit?room=${chatId}&username=${userName}`
         );
         const data = await response.json();
         setToken(data.token);
@@ -38,7 +34,7 @@ export const MediaRoom: React.FC<MediaRoomProps> = ({
         console.log(error);
       }
     })();
-  }, [chatId, user?.firstName, user?.lastName]);
+  }, [chatId, userName]);
 
   if (token === "") {
     return (

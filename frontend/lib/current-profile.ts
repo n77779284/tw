@@ -1,15 +1,16 @@
-import { auth } from "@clerk/nextjs";
+import { cookies } from "next/headers";
+import { getDiscordProfile } from "@/lib/backend-api";
 
-import { db } from "@/lib/db";
+const BACKEND_TOKEN_COOKIE = "backend_token";
 
 export const currentProfile = async () => {
-  const { userId } = auth();
-
-  if (!userId) return null;
-
-  const profile = await db.profile.findFirst({
-    where: { userId },
-  });
-
-  return profile;
+  const cookieStore = await cookies();
+  const token = cookieStore.get(BACKEND_TOKEN_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const profile = await getDiscordProfile(token);
+    return profile;
+  } catch {
+    return null;
+  }
 };

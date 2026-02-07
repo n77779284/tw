@@ -1,0 +1,287 @@
+const db = require("../../../models");
+const { Op } = require("sequelize");
+
+async function getOrCreateProfile(userId, { name = "", imageUrl = "", email = "" } = {}) {
+  let profile = await db.Discord_profile.findOne({ where: { user_id: userId } });
+  if (profile) return profile;
+  profile = await db.Discord_profile.create({
+    user_id: userId,
+    name: name || "User",
+    imageUrl: imageUrl || "",
+    email: email || "",
+  });
+  return profile;
+}
+
+async function createServer(profileId, { name, imageUrl }) {
+  const inviteCode = require("crypto").randomUUID().replace(/-/g, "").slice(0, 8);
+  const server = await db.Discord_server.create({
+    name,
+    imageUrl: imageUrl || "",
+    invite_code: inviteCode,
+    profile_id: profileId,
+  });
+  const generalChannel = await db.Discord_channel.create({
+    name: "general",
+    type: "TEXT",
+    profile_id: profileId,
+    server_id: server.id,
+  });
+  const member = await db.Discord_member.create({
+    role: "ADMIN",
+    profile_id: profileId,
+    server_id: server.id,
+  });
+  return db.Discord_server.findByPk(server.id, {
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+}
+
+async function getServersByProfileId(profileId) {
+  return db.Discord_server.findAll({
+    where: { profile_id: profileId },
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+}
+
+async function getServerById(serverId, profileId) {
+  const server = await db.Discord_server.findByPk(serverId, {
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+  if (!server) return null;
+  const member = await db.Discord_member.findOne({ where: { server_id: serverId, profile_id: profileId } });
+  if (!member) return null;
+  return server;
+}
+
+async function updateServer(serverId, profileId, data) {
+  const server = await db.Discord_server.findOne({ where: { id: serverId, profile_id: profileId } });
+  if (!server) return null;
+  await server.update(data);
+  return server;
+}
+
+async function deleteServer(serverId, profileId) {
+  const server = await db.Discord_server.findOne({ where: { id: serverId, profile_id: profileId } });
+  if (!server) return null;
+  await server.destroy();
+  return true;
+}
+
+async function updateInviteCode(serverId, profileId) {
+  const server = await db.Discord_server.findOne({ where: { id: serverId, profile_id: profileId } });
+  if (!server) return null;
+  const newCode = require("crypto").randomUUID().replace(/-/g, "").slice(0, 8);
+  await server.update({ invite_code: newCode });
+  return server;
+}
+
+async function joinServerByInviteCode(inviteCode, profileId) {
+  const server = await db.Discord_server.findOne({ where: { invite_code: inviteCode } });
+  if (!server) return null;
+  let member = await db.Discord_member.findOne({ where: { server_id: server.id, profile_id: profileId } });
+  if (member) return server;
+  await db.Discord_member.create({ role: "GUEST", profile_id: profileId, server_id: server.id });
+  return db.Discord_server.findByPk(server.id, {
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+}
+
+async function leaveServer(serverId, profileId) {
+  const member = await db.Discord_member.findOne({ where: { server_id: serverId, profile_id: profileId } });
+  if (!member) return null;
+  await member.destroy();
+  return true;
+}
+
+async function createChannel(serverId, profileId, { name, type = "TEXT" }) {
+  const server = await db.Discord_server.findByPk(serverId);
+  if (!server) return null;
+  const member = await db.Discord_member.findOne({ where: { server_id: serverId, profile_id: profileId } });
+  if (!member) return null;
+  return db.Discord_channel.create({ name, type, profile_id: profileId, server_id: serverId });
+}
+
+async function updateChannel(channelId, profileId, data) {
+  const ch = await db.Discord_channel.findOne({ where: { id: channelId, profile_id: profileId } });
+  if (!ch) return null;
+  await ch.update(data);
+  return ch;
+}
+
+async function deleteChannel(channelId, profileId) {
+  const ch = await db.Discord_channel.findOne({ where: { id: channelId, profile_id: profileId } });
+  if (!ch) return null;
+  await ch.destroy();
+  return true;
+}
+
+async function getChannelMessages(channelId, limit = 50, cursor) {
+  const where = { channel_id: channelId };
+  if (cursor) where.id = { [Op.lt]: cursor };
+  return db.Discord_channel_message.findAll({
+    where,
+    limit: limit + 1,
+    order: [["created_at", "DESC"]],
+    include: [{ model: db.Discord_member, as: "Discord_member", include: [{ model: db.Discord_profile, as: "Discord_profile" }] }],
+  });
+}
+
+async function createChannelMessage(channelId, memberId, { content, fileUrl }) {
+  return db.Discord_channel_message.create({
+    channel_id: channelId,
+    member_id: memberId,
+    content: content || "",
+    file_url: fileUrl || null,
+  });
+}
+
+async function updateChannelMessage(messageId, profileId, data) {
+  const msg = await db.Discord_channel_message.findByPk(messageId);
+  if (!msg) return null;
+  const isOwner = await db.Discord_member.findOne({
+    where: { id: msg.member_id, profile_id: profileId },
+  });
+  if (isOwner) {
+    await msg.update(data);
+    return msg;
+  }
+  const channel = await db.Discord_channel.findByPk(msg.channel_id);
+  const mod = await db.Discord_member.findOne({
+    where: { profile_id: profileId, server_id: channel?.server_id, role: { [Op.in]: ["ADMIN", "MODERATOR"] } },
+  });
+  if (mod && data.deleted) {
+    await msg.update(data);
+    return msg;
+  }
+  return null;
+}
+
+async function updateMemberRole(memberId, profileId, role) {
+  const member = await db.Discord_member.findByPk(memberId, { include: [{ model: db.Discord_server, as: "Discord_server" }] });
+  if (!member || member.Discord_server.profile_id !== profileId) return null;
+  await member.update({ role });
+  return member;
+}
+
+async function getOrCreateConversation(memberOneId, memberTwoId) {
+  let conv = await db.Discord_conversation.findOne({
+    where: {
+      [Op.or]: [
+        { member_one_id: memberOneId, member_two_id: memberTwoId },
+        { member_one_id: memberTwoId, member_two_id: memberOneId },
+      ],
+    },
+  });
+  if (conv) return conv;
+  conv = await db.Discord_conversation.create({
+    member_one_id: memberOneId,
+    member_two_id: memberTwoId,
+  });
+  return conv;
+}
+
+async function getDirectMessages(conversationId, limit = 50, cursor) {
+  const where = { conversation_id: conversationId };
+  if (cursor) where.id = { [Op.lt]: cursor };
+  return db.Discord_direct_message.findAll({
+    where,
+    limit: limit + 1,
+    order: [["created_at", "DESC"]],
+    include: [{ model: db.Discord_member, as: "Discord_member", include: [{ model: db.Discord_profile, as: "Discord_profile" }] }],
+  });
+}
+
+async function createDirectMessage(conversationId, memberId, { content, fileUrl }) {
+  return db.Discord_direct_message.create({
+    conversation_id: conversationId,
+    member_id: memberId,
+    content: content || "",
+    file_url: fileUrl || null,
+  });
+}
+
+async function updateDirectMessage(messageId, profileId, data) {
+  const msg = await db.Discord_direct_message.findByPk(messageId);
+  if (!msg) return null;
+  const isOwner = await db.Discord_member.findOne({
+    where: { id: msg.member_id, profile_id: profileId },
+  });
+  if (!isOwner) return null;
+  await msg.update(data);
+  return msg;
+}
+
+function toCamel(o) {
+  if (!o || typeof o !== "object") return o;
+  const r = {};
+  for (const k of Object.keys(o)) {
+    const v = o[k];
+    const key = k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+    r[key] = Array.isArray(v) ? v.map(toCamel) : toCamel(v);
+  }
+  return r;
+}
+
+function toJSON(model) {
+  if (!model) return null;
+  const d = model.toJSON ? model.toJSON() : model;
+  const map = (obj) => {
+    if (!obj) return obj;
+    const o = { ...obj };
+    if (o.profile_id && o.Discord_profile) o.profile = toJSON(o.Discord_profile);
+    if (o.Discord_profile) delete o.Discord_profile;
+    if (o.server_id && o.Discord_server) o.server = toJSON(o.Discord_server);
+    if (o.Discord_server) delete o.Discord_server;
+    if (o.channel_id && o.Discord_channel) o.channel = toJSON(o.Discord_channel);
+    if (o.Discord_channel) delete o.Discord_channel;
+    if (o.member_id && o.Discord_member) o.member = toJSON(o.Discord_member);
+    if (o.Discord_member) delete o.Discord_member;
+    if (o.conversation_id && o.Discord_conversation) o.conversation = toJSON(o.Discord_conversation);
+    if (o.Discord_conversation) delete o.Discord_conversation;
+    if (o.MemberOne) { o.memberOne = toJSON(o.MemberOne); delete o.MemberOne; }
+    if (o.MemberTwo) { o.memberTwo = toJSON(o.MemberTwo); delete o.MemberTwo; }
+    if (Array.isArray(o.Discord_channels)) o.channels = o.Discord_channels.map(map);
+    if (Array.isArray(o.Discord_members)) o.members = o.Discord_members.map(map);
+    delete o.Discord_channels;
+    delete o.Discord_members;
+    return toCamel(o);
+  };
+  return map(d);
+}
+
+module.exports = {
+  getOrCreateProfile,
+  createServer,
+  getServersByProfileId,
+  getServerById,
+  updateServer,
+  deleteServer,
+  updateInviteCode,
+  joinServerByInviteCode,
+  leaveServer,
+  createChannel,
+  updateChannel,
+  deleteChannel,
+  getChannelMessages,
+  createChannelMessage,
+  updateChannelMessage,
+  updateMemberRole,
+  getOrCreateConversation,
+  getDirectMessages,
+  createDirectMessage,
+  updateDirectMessage,
+  toJSON,
+};
