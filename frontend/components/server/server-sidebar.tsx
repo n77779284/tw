@@ -1,6 +1,14 @@
 import { currentProfile } from "@/lib/current-profile";
 import { getServer } from "@/lib/backend-api";
-import { ChannelType, MemberRole } from "@/types";
+import {
+  Channel,
+  ChannelType,
+  Member,
+  MemberRole,
+  Profile,
+  Server,
+  ServerWithMembersWithProfile,
+} from "@/types";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import ServerHeader from "./server-header";
@@ -11,6 +19,8 @@ import { Separator } from "../ui/separator";
 import { ServerSection } from "./server-section";
 import { ServerChannel } from "./server-channel";
 import { ServerMember } from "./server-member";
+import { ModeToggle } from "../mode-toggle";
+import { UserButton } from "@/components/navigation/user-button";
 
 interface ServerSidebarProps {
   serverId: string;
@@ -24,31 +34,34 @@ const iconMap = {
 
 const roleIconMap = {
   ["GUEST"]: null,
-  ["MODERATOR"]: (
-    <ShieldCheck className="mr-2 h-4 w-4 text-indigo-500" />
-  ),
+  ["MODERATOR"]: <ShieldCheck className="mr-2 h-4 w-4 text-indigo-500" />,
   ["ADMIN"]: <ShieldAlert className="mr-2 h-4 w-4 text-rose-500" />,
 };
 
 const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
   const profile = await currentProfile();
-
-  if (!profile) return redirect("/sign-in");
-  const token = (await cookies()).get("backend_token")?.value;
-  if (!token) return redirect("/sign-in");
+  const token = (await cookies()).get("backend_token")?.value ?? null;
   const server = await getServer(serverId, token);
   if (!server) return redirect("/");
   const channels = server.channels ?? [];
   const allMembers = server.members ?? [];
-  const textChannels = channels.filter((c) => c.type === "TEXT");
-  const audioChannels = channels.filter((c) => c.type === "AUDIO");
-  const vidioChannels = channels.filter((c) => c.type === "VIDEO");
-  const role = allMembers.find((m) => m.profileId === profile.id)?.role;
-  const members = allMembers.filter((m) => m.profileId !== profile.id);
+  const textChannels = channels.filter((c: Channel) => c.type === "TEXT");
+  const audioChannels = channels.filter((c: Channel) => c.type === "AUDIO");
+  const vidioChannels = channels.filter((c: Channel) => c.type === "VIDEO");
+  const role = profile
+    ? allMembers.find((m: Member) => m.profileId === profile.id)?.role
+    : undefined;
+  const members = profile
+    ? allMembers.filter((m: Member) => m.profileId !== profile.id)
+    : allMembers;
+  const serverWithMembers: ServerWithMembersWithProfile = {
+    ...(server as Server),
+    members: allMembers,
+  };
 
   return (
     <div className="flex flex-col h-full text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
-      <ServerHeader server={server} role={role} />
+      <ServerHeader server={serverWithMembers} role={role} />
       <ScrollArea className="flex-1 px-3">
         <div className="mt-2">
           <ServerSearch
@@ -56,7 +69,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               {
                 label: "Text Channels",
                 type: "channel",
-                data: textChannels?.map((channel) => ({
+                data: textChannels?.map((channel: Channel) => ({
                   icon: iconMap[channel.type],
                   name: channel.name,
                   id: channel.id,
@@ -65,7 +78,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               {
                 label: "Voice Channels",
                 type: "channel",
-                data: audioChannels?.map((channel) => ({
+                data: audioChannels?.map((channel: Channel) => ({
                   icon: iconMap[channel.type],
                   name: channel.name,
                   id: channel.id,
@@ -74,7 +87,7 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               {
                 label: "Video Channels",
                 type: "channel",
-                data: vidioChannels?.map((channel) => ({
+                data: vidioChannels?.map((channel: Channel) => ({
                   icon: iconMap[channel.type],
                   name: channel.name,
                   id: channel.id,
@@ -83,11 +96,13 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               {
                 label: "Members",
                 type: "member",
-                data: members?.map((member) => ({
-                  icon: roleIconMap[member.role],
-                  name: member.profile.name,
-                  id: member.id,
-                })),
+                data: members?.map(
+                  (member: Member & { profile?: Profile }) => ({
+                    icon: roleIconMap[member.role],
+                    name: member.profile?.name ?? "",
+                    id: member.id,
+                  })
+                ),
               },
             ]}
           />
@@ -103,12 +118,12 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               label="Text Channels"
             />
             <div className="space-y-[2px]">
-              {textChannels.map((channel) => (
+              {textChannels.map((channel: Channel) => (
                 <ServerChannel
                   key={channel.id}
                   channel={channel}
                   role={role}
-                  server={server}
+                  server={serverWithMembers}
                 />
               ))}
             </div>
@@ -124,12 +139,12 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               label="Audio Channels"
             />
             <div className="space-y-[2px]">
-              {audioChannels.map((channel) => (
+              {audioChannels.map((channel: Channel) => (
                 <ServerChannel
                   key={channel.id}
                   channel={channel}
                   role={role}
-                  server={server}
+                  server={serverWithMembers}
                 />
               ))}
             </div>
@@ -145,12 +160,12 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               label="Video Channels"
             />
             <div className="space-y-[2px]">
-              {vidioChannels.map((channel) => (
+              {vidioChannels.map((channel: Channel) => (
                 <ServerChannel
                   key={channel.id}
                   channel={channel}
                   role={role}
-                  server={server}
+                  server={serverWithMembers}
                 />
               ))}
             </div>
@@ -163,16 +178,46 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
               sectionType="members"
               role={role}
               label="Members"
-              server={server}
+              server={serverWithMembers}
             />
             <div className="space-y-[2px]">
-              {members.map((member) => (
-                <ServerMember key={member.id} member={member} server={server} />
-              ))}
+              {members
+                .filter((m): m is Member & { profile: Profile } => !!m.profile)
+                .map((member) => (
+                  <ServerMember
+                    key={member.id}
+                    member={member}
+                    server={serverWithMembers}
+                  />
+                ))}
             </div>
           </div>
         )}
       </ScrollArea>
+      <div className="mt-auto px-3 pb-3 flex flex-col gap-y-2 ">
+        <div className="flex items-center gap-2 justify-between w-full">
+          {profile ? (
+            <div className="flex items-center gap-3">
+              <UserButton
+                name={profile.name.trim()}
+                imageUrl={profile.imageUrl}
+              />
+
+              <span className="text-sm font-medium text-primary">
+                @{profile.name.trim()}
+              </span>
+            </div>
+          ) : (
+            <a
+              href="/sign-in"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Войти
+            </a>
+          )}
+          <ModeToggle />
+        </div>
+      </div>
     </div>
   );
 };

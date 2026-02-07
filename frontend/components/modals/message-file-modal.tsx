@@ -2,7 +2,7 @@
 
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import axios from "axios";
 import qs from "query-string";
 
@@ -33,8 +33,8 @@ const MessageFileModal = () => {
   const isModalOpen = isOpen && type === "messageFile";
   const { apiUrl, query } = data;
 
-  const form = useForm({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema) as unknown as Resolver<z.infer<typeof formSchema>>,
     defaultValues: {
       fileUrl: "",
     },
@@ -91,7 +91,7 @@ const MessageFileModal = () => {
                       <FormControl>
                         <FileUpload
                           endpoint="messageFile"
-                          value={field.value}
+                          value={field.value ?? ""}
                           onChange={field.onChange}
                         />
                       </FormControl>

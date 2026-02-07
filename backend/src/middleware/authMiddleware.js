@@ -171,4 +171,32 @@ const soketAuthMiddleware = async (socket, next) => {
   }
 };
 
-module.exports = { authMiddleware, soketAuthMiddleware };
+/** Optional auth: no token -> req.userData = null and next(); with token -> same as authMiddleware */
+async function optionalAuthMiddleware(req, res, next) {
+  if (!req.headers.authorization || req.headers.authorization.split(" ")[0] !== "Bearer") {
+    req.userData = null;
+    return next();
+  }
+  try {
+    req.authData = jwt.verify(
+      req.headers.authorization.split(" ")[1],
+      process.env.screteKey
+    );
+    if (req?.authData?.user_id) {
+      const isUser = await user_service.getUser({ user_id: req.authData.user_id, is_deleted: false }, false, true);
+      if (!isUser) {
+        req.userData = null;
+        return next();
+      }
+      req.userData = isUser.toJSON();
+      req.user_type = "user";
+    } else {
+      req.userData = null;
+    }
+  } catch {
+    req.userData = null;
+  }
+  next();
+}
+
+module.exports = { authMiddleware, optionalAuthMiddleware, soketAuthMiddleware };

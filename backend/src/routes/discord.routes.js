@@ -1,10 +1,11 @@
 const express = require("express");
-const { authMiddleware } = require("../middleware/authMiddleware");
+const { authMiddleware, optionalAuthMiddleware } = require("../middleware/authMiddleware");
 const {
   getProfile,
   createServer,
   getServers,
   getServer,
+  getServerByInvite,
   updateServer,
   deleteServer,
   updateInviteCode,
@@ -24,13 +25,18 @@ const {
 } = require("../controller/discord_controller/discord.controller");
 
 const router = express.Router();
+
+// Public read routes (optional auth: guests can view servers, channels, messages)
+router.get("/servers/invite/:inviteCode", getServerByInvite);
+router.get("/servers/:serverId", optionalAuthMiddleware, getServer);
+router.get("/channels/:channelId/messages", optionalAuthMiddleware, getChannelMessages);
+
 router.use(authMiddleware);
 
 router.get("/profile", getProfile);
 
 router.post("/servers", createServer);
 router.get("/servers", getServers);
-router.get("/servers/:serverId", getServer);
 router.patch("/servers/:serverId", updateServer);
 router.delete("/servers/:serverId", deleteServer);
 router.patch("/servers/:serverId/invite-code", updateInviteCode);
@@ -41,7 +47,6 @@ router.post("/servers/:serverId/channels", createChannel);
 router.patch("/channels/:channelId", updateChannel);
 router.delete("/channels/:channelId", deleteChannel);
 
-router.get("/channels/:channelId/messages", getChannelMessages);
 router.post("/channels/:channelId/messages", createChannelMessage);
 router.patch("/channels/messages/:messageId", updateChannelMessage);
 router.delete("/channels/messages/:messageId", updateChannelMessage);

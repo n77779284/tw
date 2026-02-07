@@ -19,7 +19,7 @@ const { Op } = require('sequelize');
 const { getLanguages, createLanguageTranslation } = require("./src/service/repository/Language.service");
 const { default_entries } = require("./src/service/repository/default_entries.service");
 const { likeanalysisadvanced, Like_anaLyzer } = require("./src/controller/like_controller/like.controller");
-const { signupUser, OtpVerification } = require("./src/controller/user_controller/auth.controller");
+const { signupUser, OtpVerification, register, login } = require("./src/controller/user_controller/auth.controller");
 
 const port = 3001; // backend API; frontend uses 3000    
 
@@ -45,6 +45,8 @@ app.use(bodyParser.urlencoded({ extended: true }));
 // Auth routes explicitly (avoid 404 from router chain)
 app.post("/api/users/signup", signupUser);
 app.post("/api/users/verfyOtp", OtpVerification);
+app.post("/api/users/register", register);
+app.post("/api/users/login", login);
 
 // API routes
 app.use("/api", indexRoutes);

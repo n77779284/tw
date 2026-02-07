@@ -2,12 +2,20 @@ const discordService = require("../../service/repository/Discord.service");
 const { generalResponse } = require("../../helper/response.helper");
 const db = require("../../../models");
 
+function getDisplayName(user) {
+  const fromUserName = (user.user_name && String(user.user_name).trim()) || "";
+  const fromFull = (user.full_name && String(user.full_name).trim()) || "";
+  const fromFirstLast = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  return fromUserName || fromFull || fromFirstLast || "User";
+}
+
 async function getProfile(req, res) {
   try {
     const userId = req.userData.user_id;
     const user = req.userData;
+    const displayName = getDisplayName(user);
     const profile = await discordService.getOrCreateProfile(userId, {
-      name: user.full_name || user.first_name + " " + user.last_name || "User",
+      name: displayName,
       imageUrl: user.profile_pic || "",
       email: user.email || "",
     });
@@ -45,9 +53,18 @@ async function getServers(req, res) {
 
 async function getServer(req, res) {
   try {
+    if (!req.userData) {
+      const server = await discordService.getServerByIdPublic(req.params.serverId);
+      if (!server) return generalResponse(res, null, "Not found", false, true, 404);
+      return generalResponse(res, discordService.toJSON(server), "", true, false, 200);
+    }
     const profile = await discordService.getOrCreateProfile(req.userData.user_id, req.userData);
     const server = await discordService.getServerById(req.params.serverId, profile.id);
-    if (!server) return generalResponse(res, null, "Not found", false, true, 404);
+    if (!server) {
+      const serverPublic = await discordService.getServerByIdPublic(req.params.serverId);
+      if (serverPublic) return generalResponse(res, discordService.toJSON(serverPublic), "", true, false, 200);
+      return generalResponse(res, null, "Not found", false, true, 404);
+    }
     return generalResponse(res, discordService.toJSON(server), "", true, false, 200);
   } catch (e) {
     console.error(e);
@@ -116,6 +133,18 @@ async function joinByInvite(req, res) {
   }
 }
 
+/** Public: get server by invite code (for viewing without joining) */
+async function getServerByInvite(req, res) {
+  try {
+    const server = await discordService.getServerByInviteCode(req.params.inviteCode);
+    if (!server) return generalResponse(res, null, "Invalid invite", false, true, 404);
+    return generalResponse(res, discordService.toJSON(server), "", true, false, 200);
+  } catch (e) {
+    console.error(e);
+    return generalResponse(res, null, e.message || "Error", false, true, 500);
+  }
+}
+
 // Channels
 async function createChannel(req, res) {
   try {
@@ -153,7 +182,7 @@ async function deleteChannel(req, res) {
   }
 }
 
-// Channel messages
+// Channel messages (allowed without auth for public read)
 async function getChannelMessages(req, res) {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 50, 100);
@@ -304,6 +333,7 @@ module.exports = {
   createServer,
   getServers,
   getServer,
+  getServerByInvite,
   updateServer,
   deleteServer,
   updateInviteCode,

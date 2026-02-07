@@ -4,11 +4,10 @@ import { UploadDropzone } from "@/lib/uploadthing";
 
 import "@uploadthing/react/styles.css";
 import { FileIcon, X } from "lucide-react";
-import Image from "next/image";
 
 interface FileUploadProps {
   onChange: (url?: string) => void;
-  value: string;
+  value?: string | null;
   endpoint: "messageFile" | "serverImage";
 }
 
@@ -17,12 +16,17 @@ const FileUpload: React.FC<FileUploadProps> = ({
   onChange,
   value,
 }) => {
-  const fileType = value.split(".").pop();
+  const valueStr = value ?? "";
+  const fileType = valueStr.split(".").pop() ?? "";
 
-  if (value && fileType !== "pdf") {
+  if (valueStr && fileType !== "pdf") {
     return (
-      <div className="relative h-20 w-20">
-        <Image fill src={value} alt="Uploaded Image" className="rounded-full" />
+      <div className="relative h-20 w-20 shrink-0">
+        <img
+          src={valueStr}
+          alt="Uploaded"
+          className="h-20 w-20 rounded-full object-cover"
+        />
         <button
           onClick={() => onChange("")}
           className="bg-rose-500 text-white p-1 rounded-full absolute top-0 right-0 shadow-sm"
@@ -34,12 +38,12 @@ const FileUpload: React.FC<FileUploadProps> = ({
     );
   }
 
-  if (value && fileType === "pdf") {
+  if (valueStr && fileType === "pdf") {
     return (
       <div className="relative flex items-center p-2 mt-2 rounded-md bg-background/10">
         <FileIcon className="h-10 w-10 fill-indigo-200 stroke-indigo-400" />
         <a
-          href={value}
+          href={valueStr}
           target="_blank"
           rel="noopener noreferrer"
           className="text-indigo-400 text-sm ml-2 dark:text-indigo-300 hover:underline"
@@ -58,13 +62,27 @@ const FileUpload: React.FC<FileUploadProps> = ({
   }
 
   return (
-    <UploadDropzone
-      endpoint={endpoint}
-      onClientUploadComplete={(res) => {
-        onChange(res?.[0].url);
-      }}
-      onUploadError={(error: Error) => console.log(error)}
-    />
+    <div className="min-h-[120px] w-full" key={valueStr || "dropzone"}>
+      <UploadDropzone
+        endpoint={endpoint}
+        onClientUploadComplete={(res) => {
+          const files = Array.isArray(res) ? res : [res];
+          const first = files[0];
+          const url =
+            first && typeof first === "object"
+              ? String(
+                  (first as { url?: string; ufsUrl?: string }).url ??
+                    (first as { ufsUrl?: string }).ufsUrl ??
+                    ""
+                )
+              : "";
+          if (url) onChange(url);
+        }}
+        onUploadError={(error: Error) => {
+          console.error("[FileUpload]", error);
+        }}
+      />
+    </div>
   );
 };
 

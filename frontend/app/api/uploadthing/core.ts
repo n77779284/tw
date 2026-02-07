@@ -7,22 +7,32 @@ const getBackend = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:30
 
 const handleAuth = async () => {
   const token = (await cookies()).get("backend_token")?.value;
-  if (!token) throw new Error("Unauthorized");
-  const res = await fetch(getBackend() + "/api/discord/profile", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error("Unauthorized");
-  const profile = json.data ?? json;
-  return { userId: profile.id ?? profile.userId ?? token };
+  if (!token) return { userId: "guest" };
+  try {
+    const res = await fetch(getBackend() + "/api/discord/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = await res.json();
+    if (!res.ok) return { userId: "guest" };
+    const profile = json.data ?? json;
+    return { userId: profile.id ?? profile.userId ?? token };
+  } catch {
+    return { userId: "guest" };
+  }
 };
 
 export const ourFileRouter = {
-  serverImage: f({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
+  serverImage: f(
+    { image: { maxFileSize: "4MB", maxFileCount: 1 } },
+    { awaitServerData: false }
+  )
     .middleware(() => handleAuth())
     .onUploadComplete(() => {}),
 
-  messageFile: f(["image", "pdf"])
+  messageFile: f(
+    ["image", "pdf"],
+    { awaitServerData: false }
+  )
     .middleware(() => handleAuth())
     .onUploadComplete(() => {}),
 } satisfies FileRouter;

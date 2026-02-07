@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import axios from "axios";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ interface ChatItemProps {
   timestamp: string;
   fileUrl: string | null;
   deleted: boolean;
-  currentMember: Member;
+  currentMember?: Member | null;
   isUpdated: boolean;
   socketUrl: string;
   socketQuery: Record<string, string>;
@@ -61,11 +61,10 @@ export const ChatItem: React.FC<ChatItemProps> = ({
   const router = useRouter();
 
   const onMemberClick = () => {
-
-    if(currentMember.id === member.id) return;
-
+    if (!currentMember) return;
+    if (currentMember.id === member.id) return;
     router.push(`/servers/${params?.serverId}/conversations/${member.id}`);
-  }
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: any) => {
@@ -80,7 +79,7 @@ export const ChatItem: React.FC<ChatItemProps> = ({
   }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as unknown as Resolver<z.infer<typeof formSchema>>,
     defaultValues: {
       content,
     },
@@ -110,11 +109,11 @@ export const ChatItem: React.FC<ChatItemProps> = ({
 
   const fileType = fileUrl?.split(".").pop();
 
-  const isAdmin = currentMember.role === "ADMIN";
-  const isModerator = currentMember.role === "MODERATOR";
-  const isOwner = currentMember.id === member.id;
-  const canDeleteMessage = !deleted && (isAdmin || isModerator || isOwner);
-  const canEditMessage = !deleted && isOwner && !fileUrl;
+  const isAdmin = currentMember?.role === "ADMIN";
+  const isModerator = currentMember?.role === "MODERATOR";
+  const isOwner = currentMember?.id === member.id;
+  const canDeleteMessage = !deleted && !!(isAdmin || isModerator || isOwner);
+  const canEditMessage = !deleted && !!isOwner && !fileUrl;
   const isPDF = fileType === "pdf" && fileUrl;
   const isImage = !isPDF && fileUrl;
 

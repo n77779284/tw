@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,60 +13,34 @@ export default function SignInPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams?.get("redirect") || "/";
-  const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const sendOtp = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/users/signup`, {
+      const res = await fetch(`${API_URL}/api/users/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim(),
-          login_type: "email",
-          platform: "web",
+          email: email.trim().toLowerCase(),
+          password,
         }),
       });
       const data = await res.json();
       if (!data.status && data.message) {
-        setError(data.message || "Ошибка отправки");
+        setError(data.message || "Ошибка входа");
         return;
       }
-      setStep("otp");
-    } catch {
-      setError("Сервер недоступен");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/api/users/verfyOtp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.trim(),
-          otp: otp.trim(),
-          login_type: "email",
-          platform: "web",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.data?.token) {
-        setError(data.message || "Неверный код");
+      const token = data.data?.token;
+      if (!token) {
+        setError(data.message || "Нет токена в ответе");
         return;
       }
-      const token = data.data.token;
       await fetch("/api/auth/set-token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -74,7 +49,7 @@ export default function SignInPage() {
       router.push(redirectTo);
       router.refresh();
     } catch {
-      setError("Ошибка проверки");
+      setError("Сервер недоступен");
     } finally {
       setLoading(false);
     }
@@ -86,54 +61,41 @@ export default function SignInPage() {
       {error && (
         <p className="text-center text-sm text-red-500">{error}</p>
       )}
-      {step === "email" ? (
-        <form onSubmit={sendOtp} className="space-y-4">
-          <div>
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="mt-1"
-            />
-          </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Отправка…" : "Получить код"}
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={verifyOtp} className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Код отправлен на {email}
-          </p>
-          <div>
-            <Label htmlFor="otp">Код</Label>
-            <Input
-              id="otp"
-              type="text"
-              placeholder="1234"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              required
-              className="mt-1"
-            />
-          </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Проверка…" : "Войти"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full"
-            onClick={() => setStep("email")}
-          >
-            Другой email
-          </Button>
-        </form>
-      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="mt-1"
+          />
+        </div>
+        <div>
+          <Label htmlFor="password">Пароль</Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="Пароль"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="mt-1"
+          />
+        </div>
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? "Вход…" : "Войти"}
+        </Button>
+      </form>
+      <p className="text-center text-sm text-muted-foreground">
+        Нет аккаунта?{" "}
+        <Link href={`/sign-up${redirectTo !== "/" ? `?redirect=${encodeURIComponent(redirectTo)}` : ""}`} className="underline">
+          Зарегистрироваться
+        </Link>
+      </p>
     </div>
   );
 }

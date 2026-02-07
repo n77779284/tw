@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
 interface UserButtonProps {
@@ -31,14 +31,13 @@ export const UserButton = ({ name, imageUrl }: UserButtonProps) => {
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar className="h-[48px] w-[48px]">
             <AvatarImage src={imageUrl} alt={name} />
+            <AvatarFallback>
+              {name?.[0]?.toUpperCase() ?? <User className="h-6 w-6" />}
+            </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem onClick={() => router.push("/servers")}>
-          <User className="mr-2 h-4 w-4" />
-          Серверы
-        </DropdownMenuItem>
         <DropdownMenuItem onClick={signOut}>
           <LogOut className="mr-2 h-4 w-4" />
           Выйти

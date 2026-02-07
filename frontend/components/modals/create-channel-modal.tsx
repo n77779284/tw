@@ -3,7 +3,7 @@
 import qs from "query-string";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import axios from "axios";
 
 import {
@@ -62,8 +62,8 @@ const CreateChannelModal = () => {
 
   const isModalOpen = isOpen && type === "createChannel";
 
-  const form = useForm({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema) as unknown as Resolver<z.infer<typeof formSchema>>,
     defaultValues: {
       name: "",
       type: channelType || "TEXT",
@@ -71,8 +71,6 @@ const CreateChannelModal = () => {
   });
 
   useEffect(() => {
-    console.log(channelType);
-    
     if (channelType) {
       form.setValue("type", channelType);
     } else {

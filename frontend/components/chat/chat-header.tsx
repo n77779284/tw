@@ -6,14 +6,14 @@ import { ChatVideoButton } from "./chat-video-button";
 
 interface ChatHeaderProps {
   name: string;
-  serverId: string;
+  serverId?: string;
   type: "channel" | "conversation";
   imageUrl?: string;
 }
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
   name,
-  serverId,
+  serverId = "",
   type,
   imageUrl,
 }) => {

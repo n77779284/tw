@@ -15,13 +15,11 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
   params: { serverId, channelId },
 }) => {
   const profile = await currentProfile();
-  if (!profile) return redirect("/sign-in");
-  const token = (await cookies()).get("backend_token")?.value;
-  if (!token) return redirect("/sign-in");
+  const token = (await cookies()).get("backend_token")?.value ?? null;
   const server = await getServer(serverId, token);
   const channel = server?.channels?.find((c: { id: string }) => c.id === channelId);
-  const member = server?.members?.find((m: { profileId: string }) => m.profileId === profile.id);
-  if (!channel || !member) return redirect("/");
+  const member = profile ? server?.members?.find((m: { profileId: string }) => m.profileId === profile.id) : undefined;
+  if (!channel) return redirect("/");
 
   return (
     <div className="bg-white dark:bg-[#313338] flex flex-col h-full">
@@ -43,19 +41,37 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
             paramValue={channel.id}
             type="channel"
           />
-          <ChatInput
-            apiUrl="/api/socket/messages"
-            query={{ channelId: channel.id, serverId }}
-            name={channel.name}
-            type="channel"
-          />
+          {member ? (
+            <ChatInput
+              apiUrl="/api/socket/messages"
+              query={{ channelId: channel.id, serverId }}
+              name={channel.name}
+              type="channel"
+            />
+          ) : (
+            <div className="p-4 text-center text-muted-foreground text-sm border-t">
+              Войдите, чтобы отправлять сообщения
+            </div>
+          )}
         </>
       )}
       {channel.type === "AUDIO" && (
-        <MediaRoom audio={true} video={false} chatId={channel.id} userName={profile.name} />
+        member ? (
+          <MediaRoom audio={true} video={false} chatId={channel.id} userName={profile!.name} />
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            Войдите, чтобы подключиться к голосовому каналу
+          </div>
+        )
       )}
       {channel.type === "VIDEO" && (
-        <MediaRoom audio={true} video={true} chatId={channel.id} userName={profile.name} />
+        member ? (
+          <MediaRoom audio={true} video={true} chatId={channel.id} userName={profile!.name} />
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            Войдите, чтобы подключиться к видеоканалу
+          </div>
+        )
       )}
     </div>
   );

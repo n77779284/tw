@@ -1,4 +1,5 @@
 const { createUser, getUser, updateUser } = require("../../service/repository/user.service");
+const { User } = require("../../../models");
 const { generalResponse } = require("../../helper/response.helper");
 const updateFieldsFilter = require("../../helper/updateField.helper");
 const AuthService = require("../../service/common/auth.service");
@@ -33,9 +34,9 @@ async function signupUser(req, res) {
         let otp = await generateOTP();
 
         if (type == 'email') {
-            allowedUpdateFields = ['email', 'login_type']
+            allowedUpdateFields = ['email', 'login_type', 'user_name'];
             try {
-                filteredData = updateFieldsFilter(req.body, allowedUpdateFields, true);
+                filteredData = updateFieldsFilter(req.body, allowedUpdateFields, false);
             }
             catch (err) {
                 console.log(err);
@@ -48,12 +49,30 @@ async function signupUser(req, res) {
                     true
                 );
             }
+            if (!filteredData.email) {
+                return generalResponse(res, {}, "Email is required", false, true, 400);
+            }
             if (filteredData.email == 'demo@reelboost.com' && process.env.ISDEMO == 'true') {
                 isdemo = true
             }
 
             isUser = await getUser({ email: filteredData.email })
 
+            if (isUser == null) {
+                const nameTrimmed = filteredData.user_name != null ? String(filteredData.user_name).trim() : '';
+                if (nameTrimmed.length < 2) {
+                    return generalResponse(res, {}, "Имя должно быть не короче 2 символов", false, true, 400);
+                }
+                if (nameTrimmed.length > 32) {
+                    return generalResponse(res, {}, "Имя должно быть не длиннее 32 символов", false, true, 400);
+                }
+                const nameLower = nameTrimmed.toLowerCase();
+                const existingByName = await User.findOne({ where: { user_name: nameLower } });
+                if (existingByName) {
+                    return generalResponse(res, {}, "Это имя уже занято", false, true, 409);
+                }
+                filteredData.user_name = nameLower;
+            }
         }
         else if (type == 'phone') {
             allowedUpdateFields = ['mobile_num', 'country_code', 'login_type', 'country_short_name', 'country']
@@ -411,7 +430,121 @@ async function OtpVerification(req, res) {
     }
 }
 
+/** Регистрация: имя (уникальное) + email + пароль. Без OTP. */
+async function register(req, res) {
+    try {
+        const { user_name: rawName, email: rawEmail, password } = req.body || {};
+        const email = (rawEmail && String(rawEmail).trim().toLowerCase()) || "";
+        const nameTrimmed = (rawName && String(rawName).trim()) || "";
+
+        if (!email) {
+            return generalResponse(res, {}, "Email обязателен", false, true, 400);
+        }
+        if (nameTrimmed.length < 2) {
+            return generalResponse(res, {}, "Имя должно быть не короче 2 символов", false, true, 400);
+        }
+        if (nameTrimmed.length > 32) {
+            return generalResponse(res, {}, "Имя должно быть не длиннее 32 символов", false, true, 400);
+        }
+        if (!password || String(password).length < 6) {
+            return generalResponse(res, {}, "Пароль не менее 6 символов", false, true, 400);
+        }
+
+        const existingByEmail = await getUser({ email });
+        if (existingByEmail) {
+            return generalResponse(res, {}, "Пользователь с таким email уже зарегистрирован", false, true, 409);
+        }
+
+        const nameLower = nameTrimmed.toLowerCase();
+        const existingByName = await User.findOne({ where: { user_name: nameLower } });
+        if (existingByName) {
+            return generalResponse(res, {}, "Это имя уже занято", false, true, 409);
+        }
+
+        const hashedPassword = await AuthService.encryptPassword(String(password));
+        const filteredData = {
+            email,
+            user_name: nameLower,
+            password: hashedPassword,
+            login_type: "email",
+            login_verification_status: true,
+            full_name: nameTrimmed,
+            first_name: nameTrimmed,
+            last_name: "",
+            platforms: [req.body.platform || "web"],
+        };
+
+        const newUser = await createUser(filteredData);
+        const token = await generateToken({
+            user_id: newUser.user_id,
+            email: newUser.email,
+            user_name: newUser.user_name,
+            login_type: newUser.login_type,
+        });
+
+        return generalResponse(
+            res,
+            { token, user: newUser },
+            "Регистрация успешна",
+            true,
+            true,
+            201
+        );
+    } catch (error) {
+        console.error("Error in register", error);
+        return generalResponse(res, {}, "Ошибка при регистрации", false, true, 500);
+    }
+}
+
+/** Вход: email + пароль. */
+async function login(req, res) {
+    try {
+        const { email: rawEmail, password } = req.body || {};
+        const email = (rawEmail && String(rawEmail).trim().toLowerCase()) || "";
+
+        if (!email) {
+            return generalResponse(res, {}, "Email обязателен", false, true, 400);
+        }
+        if (!password) {
+            return generalResponse(res, {}, "Пароль обязателен", false, true, 400);
+        }
+
+        const isUser = await getUser({ email });
+        if (!isUser) {
+            return generalResponse(res, {}, "Неверный email или пароль", false, true, 401);
+        }
+        if (isUser.blocked_by_admin) {
+            return generalResponse(res, {}, "Пользователь заблокирован", false, true, 403);
+        }
+
+        const isMatch = await AuthService.comparePassword(String(password), isUser.password || "");
+        if (!isMatch) {
+            return generalResponse(res, {}, "Неверный email или пароль", false, true, 401);
+        }
+
+        const token = await generateToken({
+            user_id: isUser.user_id,
+            email: isUser.email,
+            user_name: isUser.user_name,
+            login_type: isUser.login_type,
+        });
+
+        return generalResponse(
+            res,
+            { token, user: isUser },
+            "Вход выполнен",
+            true,
+            true
+        );
+    } catch (error) {
+        console.error("Error in login", error);
+        return generalResponse(res, {}, "Ошибка при входе", false, true, 500);
+    }
+}
+
 module.exports = {
     signupUser,
-    OtpVerification
+    OtpVerification,
+    register,
+    login,
 };  

@@ -2,11 +2,17 @@ const db = require("../../../models");
 const { Op } = require("sequelize");
 
 async function getOrCreateProfile(userId, { name = "", imageUrl = "", email = "" } = {}) {
+  const displayName = (name && String(name).trim()) || "User";
   let profile = await db.Discord_profile.findOne({ where: { user_id: userId } });
-  if (profile) return profile;
+  if (profile) {
+    if (displayName !== "User" && profile.name !== displayName) {
+      await profile.update({ name: displayName });
+    }
+    return profile;
+  }
   profile = await db.Discord_profile.create({
     user_id: userId,
-    name: name || "User",
+    name: displayName,
     imageUrl: imageUrl || "",
     email: email || "",
   });
@@ -60,6 +66,28 @@ async function getServerById(serverId, profileId) {
   if (!server) return null;
   const member = await db.Discord_member.findOne({ where: { server_id: serverId, profile_id: profileId } });
   if (!member) return null;
+  return server;
+}
+
+/** Public read: server with channels and members, no membership check (for guests viewing) */
+async function getServerByIdPublic(serverId) {
+  return db.Discord_server.findByPk(serverId, {
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+}
+
+/** Public: get server by invite code (for "view server" without joining) */
+async function getServerByInviteCode(inviteCode) {
+  const server = await db.Discord_server.findOne({
+    where: { invite_code: inviteCode },
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
   return server;
 }
 
@@ -267,6 +295,8 @@ module.exports = {
   createServer,
   getServersByProfileId,
   getServerById,
+  getServerByIdPublic,
+  getServerByInviteCode,
   updateServer,
   deleteServer,
   updateInviteCode,

@@ -3,6 +3,8 @@
  * Auth: send JWT in Authorization header. Set token via setBackendToken() after login.
  */
 
+import type { Server } from "@/types";
+
 const getBaseUrl = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 const DISCORD_PREFIX = "/api/discord";
 
@@ -65,8 +67,13 @@ export async function getServers(token?: string | null) {
   return request("GET", DISCORD_PREFIX + "/servers", undefined, undefined, token);
 }
 
-export async function getServer(serverId: string, token?: string | null) {
-  return request("GET", DISCORD_PREFIX + "/servers/" + serverId, undefined, undefined, token);
+export async function getServer(serverId: string, token?: string | null): Promise<Server | null> {
+  return request<Server | null>("GET", DISCORD_PREFIX + "/servers/" + serverId, undefined, undefined, token);
+}
+
+/** Public: get server by invite code (no auth required) */
+export async function getServerByInviteCode(inviteCode: string) {
+  return request("GET", DISCORD_PREFIX + "/servers/invite/" + inviteCode, undefined, undefined, null);
 }
 
 export async function createServer(body: { name: string; imageUrl?: string }) {
@@ -89,8 +96,8 @@ export async function leaveServer(serverId: string) {
   return request("POST", DISCORD_PREFIX + "/servers/" + serverId + "/leave", {});
 }
 
-export async function joinServerByInvite(inviteCode: string) {
-  return request("POST", DISCORD_PREFIX + "/servers/invite", { inviteCode });
+export async function joinServerByInvite(inviteCode: string, token?: string | null) {
+  return request("POST", DISCORD_PREFIX + "/servers/invite", { inviteCode }, undefined, token);
 }
 
 // Channels
@@ -106,13 +113,13 @@ export async function deleteChannel(channelId: string) {
   return request("DELETE", DISCORD_PREFIX + "/channels/" + channelId);
 }
 
-// Channel messages
-export async function getChannelMessages(channelId: string, params?: { limit?: number; cursor?: string }) {
+// Channel messages (token optional for public read)
+export async function getChannelMessages(channelId: string, params?: { limit?: number; cursor?: string }, token?: string | null) {
   const search = new URLSearchParams();
   if (params?.limit) search.set("limit", String(params.limit));
   if (params?.cursor) search.set("cursor", params.cursor);
   const q = search.toString();
-  return request("GET", DISCORD_PREFIX + "/channels/" + channelId + "/messages" + (q ? "?" + q : ""));
+  return request("GET", DISCORD_PREFIX + "/channels/" + channelId + "/messages" + (q ? "?" + q : ""), undefined, undefined, token);
 }
 
 export async function createChannelMessage(channelId: string, body: { content: string; fileUrl?: string }) {

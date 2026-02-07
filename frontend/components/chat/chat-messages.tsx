@@ -20,7 +20,7 @@ const DATE_FORMAT = "dd/MM/yyyy, HH:mm";
 
 interface ChatMessagesProps {
   name: string;
-  member: Member;
+  member?: Member | null;
   chatId: string;
   apiUrl: string;
   socketUrl: string;
@@ -118,7 +118,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
               <ChatItem
                 key={message.id}
                 id={message.id}
-                currentMember={member}
+                currentMember={member ?? undefined}
                 member={message.member}
                 content={message.content}
                 fileUrl={message.fileUrl}

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import * as z from "zod";
 
 import { Form, FormField, FormControl, FormItem } from "@/components/ui/form";
@@ -33,10 +33,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const { onOpen } = useModal();
 
   const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema) as unknown as Resolver<z.infer<typeof formSchema>>,
     defaultValues: {
       content: "",
     },
-    resolver: zodResolver(formSchema),
   });
 
   const isLoading = form.formState.isSubmitting;

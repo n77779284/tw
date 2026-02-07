@@ -6,7 +6,7 @@ import NavigationSidebar from "@/components/navigation/navigation-sidebar";
 import ServerSidebar from "@/components/server/server-sidebar";
 
 interface MobileToggleProps {
-  serverId: string;
+  serverId?: string;
 }
 
 export const MobileToggle: React.FC<MobileToggleProps> = ({ serverId }) => {
@@ -21,7 +21,7 @@ export const MobileToggle: React.FC<MobileToggleProps> = ({ serverId }) => {
         <div className="w-[72px]">
           <NavigationSidebar />
         </div>
-        <ServerSidebar serverId={serverId} />
+        {serverId ? <ServerSidebar serverId={serverId} /> : null}
       </SheetContent>
     </Sheet>
   );
