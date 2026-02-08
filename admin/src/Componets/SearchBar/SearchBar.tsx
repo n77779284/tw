@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Search1 from "/Images/search.png";
-import Logo from "../../../public/Images/reelbostlogo1.png";
+const Logo = "/Images/reelbostlogo1.png";
 import { FaBars } from "react-icons/fa6";
 import Sidebar from "../Sidebar/Sidebar";
 import AdminProfile from "./AdminProfile";

@@ -155,6 +155,13 @@ function GeneralSetting() {
         formDataToUpload.append("app_secondary_color", formData.secondary_color);
       }
 
+      // Append pictureType so backend saves logos to uploads/logo
+      const hasLogo = ["app_logo_light", "app_logo_dark", "web_logo_light", "web_logo_dark"].some(
+        (k) => imageFiles[k]
+      );
+      if (hasLogo) {
+        formDataToUpload.append("pictureType", "logo");
+      }
       // Append only newly selected image files
       Object.keys(imageFiles).forEach((key) => {
         if (imageFiles[key]) {

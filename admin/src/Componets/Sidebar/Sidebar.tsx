@@ -5,20 +5,20 @@ import Cookies from "js-cookie";
 import logo from "/Images/reelbostlogo1.png";
 import Snapta from "/Images/ReelBoostlogo2.png";
 import Dashboard1 from "/Images/dashboard1.png";
-import Dashboard2 from "../../../public/Images/11111111111111111111111111111111111.png";
+const Dashboard2 = "/Images/11111111111111111111111111111111111.png";
 
 import PostList1 from "/Images/Reel.png";
-import PostList2 from "../../../public/Images/relld.png";
-import PostListh from "../../../public/Images/PostListh.png";
-import StoriesList1 from "../../../public/Images/gift.png";
-import StoriesList2 from "../../../public/Images/giftd.png";
-import StoriesListh from "../../../public/Images/StoriesListh.png";
+const PostList2 = "/Images/relld.png";
+const PostListh = "/Images/PostListh.png";
+const StoriesList1 = "/Images/gift.png";
+const StoriesList2 = "/Images/giftd.png";
+const StoriesListh = "/Images/StoriesListh.png";
 
-import giftc from "../../../public/Images/list12121212.png";
-import giftcd from "../../../public/Images/giftcd.png";
-import ReportList1 from "../../../public/Images/ReportList1.png";
-import ReportList2 from "../../../public/Images/ReportList2.png";
-import UserList1 from "../../../public/Images/userlisrrr.png";
+const giftc = "/Images/list12121212.png";
+const giftcd = "/Images/giftcd.png";
+const ReportList1 = "/Images/ReportList1.png";
+const ReportList2 = "/Images/ReportList2.png";
+const UserList1 = "/Images/userlisrrr.png";
 import UserList2 from "/Images/UserList2.png";
 import CountryWise1 from "/Images/flag12.png";
 import CountryWise2 from "/Images/CountryWise2.png";
@@ -34,8 +34,8 @@ import BlockList2 from "/Images/BlockList2.png";
 import BlockListh from "/Images/BlockListh.png";
 import AvatarList1 from "/Images/empty-wallet.png";
 import AvatarList2 from "/Images/empty-walletd.png";
-import Settings1 from "../../../public/Images/setttingrrrr.png";
-import Settings2 from "../../../public/Images/Settings2.png";
+const Settings1 = "/Images/setttingrrrr.png";
+const Settings2 = "/Images/Settings2.png";
 import cms1 from "/Images/cms121.png";
 import cms2 from "/Images/cms2.png";
 import cmsh from "/Images/cmsh.png";
@@ -185,6 +185,7 @@ const options1 = [
         subOptions: [
             { name: "Settings", path: "/settings", src: Settings1, src1: Settings2 },
             { name: "CMS Pages", path: "/cms", src: cms1, src1: cms2, srch: cmsh },
+            { name: "Featured Servers", path: "/featured-servers", src: Settings1, src1: Settings2 },
         ],
     },
 ];
@@ -311,13 +312,13 @@ function Sidebar({ }: SidebarProps) {
 
 
     return (
-        <div className={`transition-all duration-300 h-screen ${isSidebarOpen ? "w-20" : "xl:w-72"} text-[#5B5B5B] left-0 top-0 z-50 bg-primary  flex flex-col gap-10 fixed border border-bordercolortop`}>
+        <div className={`transition-all duration-300 h-screen ${isSidebarOpen ? "w-20" : "xl:w-72"} text-sidebartextcolor left-0 top-0 z-50 bg-primary font-poppins  flex flex-col gap-10 fixed border border-bordercolortop`}>
             <div className="flex flex-col h-full">
                 {/* Top Section: Logo & Toggle Arrow */}
                 <div className="flex items-center justify-between px-6 pt-8">
                     <div className="flex items-center gap-2">
                         {/* <img src={logo} className="w-8 h-8" /> */}
-                        {!isSidebarOpen && <img src={data?.data?.app_logo_light} alt="jubjub" className="w-[75px] " />}
+                        {!isSidebarOpen && <img src={data?.data?.app_logo_light || "/Images/reelbostlogo1.png"} alt="logo" className="w-[75px] " />}
                     </div>
                     {/* Arrow */}
                     <div className="absolute z-50 -right-3 top-4">

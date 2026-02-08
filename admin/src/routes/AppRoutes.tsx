@@ -30,6 +30,7 @@ import Notification from "../Pages/Notification/Notification";
 import PrivacyPolicyNewpage from "../Pages/CMS_Page/PrivacyPolicyNewpage";
 import Termsandconditions from "../Pages/CMS_Page/Termsandconditions";
 import ThemeCompo from "../Componets/ThemeCompo";
+import FeaturedServersList from "../Pages/FeaturedServersList/FeaturedServersList";
 
 const AppRoutes: React.FC = () => {
   return (
@@ -69,6 +70,7 @@ const AppRoutes: React.FC = () => {
           <Route path="/language-list" element={<LanguageList />} />
           <Route path="/language-list/:statusId" element={<LanguageTranslate />} />
           <Route path="/cms" element={<CMS_Page />} />
+          <Route path="/featured-servers" element={<FeaturedServersList />} />
 
           <Route path="/settings" element={<Setting />} />
           <Route path="/gift-category" element={<GiftCategoryList />} />

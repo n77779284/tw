@@ -73,7 +73,7 @@ function RightSide() {
             {/* Form */}
             <form className="2xl:w-[630px] lg:w-[400px] w-[300px] sm:w-[400px] md:w-[520px] 2xl:p-6 bg-white rounded-lg ">
                 <div className="flex gap-2 place-items-center cursor-pointer">
-                    <img src={configdata?.data?.app_logo_light} alt={configdata?.data?.app_name} className=" w-[10rem]   object-cover   h-auto" />
+                    <img src={configdata?.data?.app_logo_light || "/Images/reelbostlogo1.png"} alt={configdata?.data?.app_name || "Logo"} className=" w-[10rem]   object-cover   h-auto" />
                 </div>
 
 

@@ -11,8 +11,8 @@ import useApiPost from "../../Hooks/PostData";
 import WithoutSorttableHeader from "../../Componets/TableComponets/WithoutSorttableHeader";
 import NotificationPaginatiuon from "../../Componets/PaginationComponets/NotificationPaginatiuon";
 import { useEffect } from "react";
-import notfound from "../../../public/Images/notfound.png"
-import Loader from "../../../public/Images/Loader.gif"
+const notfound = "/Images/notfound.png";
+const Loader = "/Images/Loader.gif";
 import SimpletextTableBody from "../../Componets/TableComponets/SimpletextTableBody";
 import TableDateTimeDisplay from "../../Componets/TableComponets/TableDateTimeDisplay";
 import { setPaginationNotificationlList } from "../../Appstore/Slice/PaginationSlice/NotificationPaginationSlice";
