@@ -6,13 +6,11 @@ import { cookies } from "next/headers";
 const ServerIdLayout = async ({
   children,
   params,
-  sidebar,
 }: {
   children: React.ReactNode;
-  params: Promise<{ serverId: string }>;
-  sidebar: React.ReactNode;
+  params: { serverId: string };
 }) => {
-  const { serverId } = await params;
+  const { serverId } = params;
   const token = (await cookies()).get("backend_token")?.value ?? null;
   const server = await getServer(serverId, token);
   if (!server) return redirect("/");
@@ -22,7 +20,7 @@ const ServerIdLayout = async ({
         className="h-full w-0 min-w-0 overflow-hidden shrink-0 md:w-60 md:min-w-60 md:overflow-visible z-20 flex flex-col fixed left-0 md:left-[72px] top-0 bottom-0 bg-[#F2F3F5] dark:bg-[#2B2D31]"
         aria-label="Каналы сервера"
       >
-        {sidebar || <ServerSidebar serverId={serverId} />}
+        <ServerSidebar serverId={serverId} />
       </aside>
       <main className="flex-1 min-w-0 h-full pl-0 md:pl-60 flex flex-col text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
         {children}
