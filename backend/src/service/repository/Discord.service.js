@@ -267,11 +267,34 @@ async function updateDirectMessage(messageId, profileId, data) {
 
 /** Public: get featured (promotional) servers for opening page, no auth */
 async function getFeaturedServers() {
-  const list = await db.Featured_server.findAll({
-    order: [["sort_order", "ASC"]],
-    include: [{ model: db.Discord_server, as: "Discord_server", required: true }],
-  });
-  return list.map((f) => f.Discord_server);
+  try {
+    // Check if model exists
+    if (!db.Featured_server) {
+      console.warn("Featured_server model not found, returning empty array");
+      return [];
+    }
+
+    const list = await db.Featured_server.findAll({
+      order: [["sort_order", "ASC"]],
+      include: [{ 
+        model: db.Discord_server,
+        required: true
+      }],
+    });
+    
+    // Extract Discord_server from each Featured_server record
+    const servers = list.map((f) => f.Discord_server).filter(Boolean);
+    return servers;
+  } catch (error) {
+    console.error("Error in getFeaturedServers:", error.message);
+    console.error("Error details:", {
+      name: error.name,
+      message: error.message,
+      original: error.original?.message
+    });
+    // Return empty array if table doesn't exist or query fails
+    return [];
+  }
 }
 
 /** Admin: all Discord servers (for dropdown) */

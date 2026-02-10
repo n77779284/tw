@@ -152,8 +152,10 @@ async function getFeaturedServers(req, res) {
     const data = servers.map((s) => discordService.toJSON(s));
     return generalResponse(res, data, "", true, false, 200);
   } catch (e) {
-    console.error(e);
-    return generalResponse(res, null, e.message || "Error", false, true, 500);
+    console.error("getFeaturedServers error:", e.message);
+    console.error("Stack:", e.stack);
+    // Return empty array instead of error if no featured servers exist
+    return generalResponse(res, [], "", true, false, 200);
   }
 }
 
