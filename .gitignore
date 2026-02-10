@@ -11,6 +11,7 @@ out/
 .env
 .env.local
 .env.*.local
+RENDER_ENV_VARS.md 
 
 # Logs and debug
 npm-debug.log*

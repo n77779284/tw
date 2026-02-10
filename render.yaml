@@ -35,13 +35,13 @@ services:
         sync: false  # Установи вручную: https://your-backend.onrender.com
       # Существующая PostgreSQL БД
       - key: DB_HOST
-        value: dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com
+        sync: false  # Установи вручную: dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com
       - key: DB_USERNAME
-        value: user
+        sync: false  # Установи вручную: user
       - key: DB_PASSWORD
-        value: ARsNex5LWlhVQNbm3por1qIXjCML0eis
+        sync: false  # Установи вручную: ARsNex5LWlhVQNbm3por1qIXjCML0eis
       - key: DB_DATABASE
-        value: tw_rotn
+        sync: false  # Установи вручную: tw_rotn
       - key: DB_SSL
         value: "true"  # Render требует SSL для PostgreSQL
       - key: screteKey
@@ -73,11 +73,13 @@ services:
         sync: false  # Установи вручную после деплоя backend: https://your-backend.onrender.com
       - key: NEXT_PUBLIC_SITE_URL
         sync: false  # Установи вручную после деплоя: https://your-frontend.onrender.com
-      # Опциональные (раскомментируй если используешь)
-      # - key: UPLOADTHING_SECRET
-      #   sync: false
-      # - key: UPLOADTHING_APP_ID
-      #   sync: false
+      # UploadThing — загрузка файлов (аватарки, вложения в чат, рилы)
+      - key: UPLOADTHING_SECRET
+        sync: false  # Установи вручную на Render (значение из frontend/.env)
+      - key: UPLOADTHING_APP_ID
+        sync: false  # Установи вручную на Render (значение из frontend/.env)
+      - key: UPLOADTHING_TOKEN
+        sync: false  # Установи вручную на Render (значение из frontend/.env)
       # - key: LIVEKIT_API_KEY
       #   sync: false
       # - key: LIVEKIT_API_SECRET
