@@ -204,6 +204,30 @@ db.sequelize.sync({
         { socket_id: '' },
         { socket_id: { [Op.ne]: '' } } // Only where socket_id is not empty
     );
+    
+    // Миграция: добавляем banner_url в Discord_server, если колонки нет
+    try {
+        const [results] = await db.sequelize.query(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_schema = 'public' 
+            AND table_name = 'Discord_server' 
+            AND column_name = 'banner_url'
+        `);
+        if (!results || results.length === 0) {
+            await db.sequelize.query(`
+                ALTER TABLE "Discord_server"
+                ADD COLUMN IF NOT EXISTS "banner_url" TEXT DEFAULT '';
+            `);
+            console.log("✅ Колонка banner_url добавлена в Discord_server");
+        } else {
+            console.log("✅ Колонка banner_url уже существует в Discord_server");
+        }
+    } catch (err) {
+        console.warn("⚠️ Не удалось проверить/добавить banner_url:", err.message);
+        // Продолжаем работу, даже если миграция не удалась
+    }
+    
     default_entries()
     console.log("Database Connected ✅!");
     server.listen(port, () => {
