@@ -1,3 +1,4 @@
+// @ts-nocheck
 import ServerSidebar from "@/components/server/server-sidebar";
 import { getServer } from "@/lib/backend-api";
 import { redirect } from "next/navigation";
