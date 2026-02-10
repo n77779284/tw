@@ -1,4 +1,3 @@
-// @ts-nocheck
 import ServerSidebar from "@/components/server/server-sidebar";
 import { getServer } from "@/lib/backend-api";
 import { redirect } from "next/navigation";
@@ -7,13 +6,11 @@ import { cookies } from "next/headers";
 interface ServerIdLayoutProps {
   children: React.ReactNode;
   params: { serverId: string };
-  sidebar: React.ReactNode;
 }
 
 const ServerIdLayout = async ({
   children,
   params: { serverId },
-  sidebar,
 }: ServerIdLayoutProps) => {
   const token = (await cookies()).get("backend_token")?.value ?? null;
   const server = await getServer(serverId, token);
