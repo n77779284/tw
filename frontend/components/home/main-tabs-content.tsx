@@ -22,14 +22,6 @@ export function MainTabsContent() {
       )}
       {activeTab === "REELS" && (
         <div className="flex-1 flex flex-col min-h-0 min-w-0">
-          <button
-            type="button"
-            onClick={() => onOpen("uploadReel")}
-            className="text-md font-semibold px-3 flex items-center h-12 gap-2 rounded-md hover:bg-muted transition-colors shrink-0"
-          >
-            <Plus className="h-5 w-5" />
-            Добавить шортс
-          </button>
           <ReelsContent />
         </div>
       )}

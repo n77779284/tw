@@ -6,10 +6,6 @@ import { getFeaturedServers } from "@/lib/backend-api";
 import type { Server } from "@/types";
 import { ActionTooltip } from "@/components/action-tooltip";
 
-/**
- * Секция «Открытие»: рекламные сервера карточками.
- * Дизайн карточек можно менять — здесь базовая разметка и ссылки на сервер по invite.
- */
 export function OpeningContent() {
   const [servers, setServers] = useState<Server[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,18 +44,47 @@ export function OpeningContent() {
     );
   }
 
-  if (servers.length === 0) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
-        Выберите сервер в боковой панели или используйте ссылку-приглашение
-      </div>
-    );
-  }
+  const mockServers: Server[] = [
+    {
+      id: "mock-1",
+      name: "Gaming Hub",
+      imageUrl: "https://via.placeholder.com/40",
+      bannerUrl: "https://via.placeholder.com/400x225",
+      inviteCode: "gaming-hub",
+      profileId: "mock-profile-1",
+    },
+    {
+      id: "mock-2",
+      name: "Music Studio",
+      imageUrl: "https://via.placeholder.com/40",
+      bannerUrl: "https://via.placeholder.com/400x225",
+      inviteCode: "music-studio",
+      profileId: "mock-profile-2",
+    },
+    {
+      id: "mock-3",
+      name: "Tech Talk",
+      imageUrl: "https://via.placeholder.com/40",
+      bannerUrl: "https://via.placeholder.com/400x225",
+      inviteCode: "tech-talk",
+      profileId: "mock-profile-3",
+    },
+    {
+      id: "mock-4",
+      name: "Art Community",
+      imageUrl: "https://via.placeholder.com/40",
+      bannerUrl: "https://via.placeholder.com/400x225",
+      inviteCode: "art-community",
+      profileId: "mock-profile-4",
+    },
+  ];
+
+  const displayServers = servers.length > 0 ? servers : mockServers;
 
   return (
     <div className="flex-1 flex flex-col min-h-0 p-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {servers.map((server) => (
+        {displayServers.map((server) => (
           <Link
             key={server.id}
             href={`/servers/${server.id}`}
@@ -86,7 +111,7 @@ export function OpeningContent() {
                   className="w-10 h-10 object-cover"
                 />
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="font-medium">{server.name}</div>
                 <div className="flex items-center gap-3">
                   <ActionTooltip label="Рейт" side="top">

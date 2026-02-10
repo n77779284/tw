@@ -1,6 +1,7 @@
-import { ChatHeader } from "@/components/chat/chat-header";
+import { HomeChatHeader } from "@/components/home/home-chat-header";
 import { NoServerSidebar } from "@/components/home/no-server-sidebar";
 import { MainTabsContent } from "@/components/home/main-tabs-content";
+import NavigationSidebar from "@/components/navigation/navigation-sidebar";
 
 const HomePage = async () => {
   return (
@@ -13,7 +14,7 @@ const HomePage = async () => {
       </aside>
       <main className="flex-1 min-w-0 h-full pl-0 md:pl-60 flex flex-col text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
         <div className="flex flex-col h-full bg-white dark:bg-[#313338]">
-          <ChatHeader name="General Chat" type="channel" />
+          <HomeChatHeader navigationSidebar={<NavigationSidebar />} />
           <MainTabsContent />
         </div>
       </main>

@@ -7,6 +7,8 @@ import { currentProfile } from "@/lib/current-profile";
 import { getServer } from "@/lib/backend-api";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import NavigationSidebar from "@/components/navigation/navigation-sidebar";
+import ServerSidebar from "@/components/server/server-sidebar";
 
 interface MemberIdPageProps {
   params: { serverId: string; memberId: string };
@@ -38,6 +40,8 @@ const MemberIdPage: React.FC<MemberIdPageProps> = async ({
         type="conversation"
         imageUrl={otherMember.profile.imageUrl}
         serverId={serverId}
+        navigationSidebar={<NavigationSidebar />}
+        serverSidebar={<ServerSidebar serverId={serverId} />}
       />
       {video && (
         <MediaRoom audio={true} video={true} chatId={conversation.id} userName={profile.name} />

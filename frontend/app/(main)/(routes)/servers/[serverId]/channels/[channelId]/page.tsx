@@ -7,6 +7,8 @@ import { currentProfile } from "@/lib/current-profile";
 import { getServer } from "@/lib/backend-api";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import NavigationSidebar from "@/components/navigation/navigation-sidebar";
+import ServerSidebar from "@/components/server/server-sidebar";
 
 // Снижает вероятность "failed to pipe response" при быстрой навигации (известный баг Next.js)
 export const dynamic = "force-dynamic";
@@ -33,6 +35,8 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
         type="channel"
         imageUrl={channel.imageUrl}
         bannerUrl={channel.bannerUrl}
+        navigationSidebar={<NavigationSidebar />}
+        serverSidebar={<ServerSidebar serverId={serverId} />}
       />
       <ServerJoinBar
         inviteCode={server.inviteCode}

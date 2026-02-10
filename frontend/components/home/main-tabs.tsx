@@ -3,14 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { Home, Radio, Film, Compass } from "lucide-react";
+import { Home, Radio, Film, Compass, LucideIcon } from "lucide-react";
 
 export const TABS = ["OPENING", "STREAM", "REELS", "EXPLORE"] as const;
 export type MainTab = (typeof TABS)[number];
 
 const DEFAULT_TAB: MainTab = "OPENING";
 
-const tabIcons: Record<MainTab, React.ComponentType<{ className?: string }>> = {
+export const tabIcons: Record<MainTab, LucideIcon> = {
   OPENING: Home,
   STREAM: Radio,
   REELS: Film,
