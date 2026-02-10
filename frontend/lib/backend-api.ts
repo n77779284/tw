@@ -73,8 +73,14 @@ export async function getServer(serverId: string, token?: string | null): Promis
 }
 
 /** Public: get server by invite code (no auth required) */
-export async function getServerByInviteCode(inviteCode: string) {
-  return request("GET", DISCORD_PREFIX + "/servers/invite/" + inviteCode, undefined, undefined, null);
+export async function getServerByInviteCode(inviteCode: string): Promise<Server | null> {
+  return request<Server | null>(
+    "GET",
+    DISCORD_PREFIX + "/servers/invite/" + inviteCode,
+    undefined,
+    undefined,
+    null
+  );
 }
 
 /** Public: get featured (promotional) servers for opening page (no auth) */
@@ -102,8 +108,17 @@ export async function leaveServer(serverId: string) {
   return request("POST", DISCORD_PREFIX + "/servers/" + serverId + "/leave", {});
 }
 
-export async function joinServerByInvite(inviteCode: string, token?: string | null) {
-  return request("POST", DISCORD_PREFIX + "/servers/invite", { inviteCode }, undefined, token);
+export async function joinServerByInvite(
+  inviteCode: string,
+  token?: string | null
+): Promise<Server | null> {
+  return request<Server | null>(
+    "POST",
+    DISCORD_PREFIX + "/servers/invite",
+    { inviteCode },
+    undefined,
+    token
+  );
 }
 
 // Channels
