@@ -23,7 +23,7 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
   const server = await getServer(serverId, token);
   const channel = server?.channels?.find((c: { id: string }) => c.id === channelId);
   const member = profile ? server?.members?.find((m: { profileId: string }) => m.profileId === profile.id) : undefined;
-  if (!channel) return redirect("/");
+  if (!server || !channel) return redirect("/");
 
   return (
     <div className="bg-white dark:bg-[#313338] flex flex-col h-full">

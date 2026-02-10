@@ -153,8 +153,28 @@ export async function updateMember(memberId: string, body: { role: string }) {
 }
 
 // Conversations
-export async function getOrCreateConversation(memberOneId: string, memberTwoId: string) {
-  return request("POST", DISCORD_PREFIX + "/conversations", { memberOneId, memberTwoId });
+export type ConversationMemberLite = {
+  profileId: string;
+  profile?: { name: string; imageUrl: string };
+};
+
+export type Conversation = {
+  id: string;
+  memberOne?: ConversationMemberLite;
+  memberTwo?: ConversationMemberLite;
+  // Some backends use capitalized keys
+  MemberOne?: ConversationMemberLite;
+  MemberTwo?: ConversationMemberLite;
+};
+
+export async function getOrCreateConversation(
+  memberOneId: string,
+  memberTwoId: string
+): Promise<Conversation | null> {
+  return request<Conversation | null>("POST", DISCORD_PREFIX + "/conversations", {
+    memberOneId,
+    memberTwoId,
+  });
 }
 
 // Direct messages

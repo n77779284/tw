@@ -14,6 +14,8 @@ type MessageWithMemberWithProfile = Message & {
   member: Member & {
     profile: Profile;
   };
+  deleted?: boolean;
+  updatedAt?: string;
 };
 
 const DATE_FORMAT = "dd/MM/yyyy, HH:mm";
@@ -48,13 +50,18 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
   const chatRef = useRef<ElementRef<"div">>(null);
   const bottomRef = useRef<ElementRef<"div">>(null);
 
-  const { data, status, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useChatQuery({
-      queryKey,
-      apiUrl,
-      paramKey,
-      paramValue,
-    });
+  const {
+    data,
+    status,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useChatQuery({
+    queryKey,
+    apiUrl,
+    paramKey,
+    paramValue,
+  });
 
   useChatSocket({
     queryKey,
@@ -70,7 +77,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
     count: data?.pages[0]?.items?.length ?? 0,
   });
 
-  if (status === "loading") {
+  if (!data && status !== "error") {
     return (
       <div className="flex flex-col flex-1 justify-center items-center">
         <Loader2 className="w-7 h-7 text-zinc-500 animate-spin my-4" />
@@ -123,7 +130,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
                 content={message.content}
                 fileUrl={message.fileUrl}
                 deleted={message.deleted}
-                timestamp={format(new Date(message.createdAt), DATE_FORMAT)}
+                timestamp={format(new Date(message.createdAt ?? Date.now()), DATE_FORMAT)}
                 isUpdated={message.updatedAt !== message.createdAt}
                 socketUrl={socketUrl}
                 socketQuery={socketQuery}

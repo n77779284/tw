@@ -26,8 +26,8 @@ interface ChatItemProps {
     profile: Profile;
   };
   timestamp: string;
-  fileUrl: string | null;
-  deleted: boolean;
+  fileUrl?: string | null;
+  deleted?: boolean;
   currentMember?: Member | null;
   isUpdated: boolean;
   socketUrl: string;

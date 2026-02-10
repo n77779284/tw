@@ -1,13 +1,13 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
-import type { UseFormReturn } from "react-hook-form"
+import type { FieldValues, UseFormReturn } from "react-hook-form"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
 /** Zod 4 uses error.issues; @hookform/resolvers only checks error.errors and rethrows. This wrapper catches that and sets field errors so they show inline. */
-export function createSubmitHandlerWithZodFallback<T>(
+export function createSubmitHandlerWithZodFallback<T extends FieldValues>(
   form: UseFormReturn<T>,
   onSubmit: (data: T) => void | Promise<void>,
   onInvalid?: (errors: Record<string, unknown>) => void
