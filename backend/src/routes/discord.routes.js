@@ -6,6 +6,7 @@ const {
   getServers,
   getServer,
   getServerByInvite,
+  getFeaturedServers,
   updateServer,
   deleteServer,
   updateInviteCode,
@@ -27,6 +28,7 @@ const {
 const router = express.Router();
 
 // Public read routes (optional auth: guests can view servers, channels, messages)
+router.get("/servers/featured/list", getFeaturedServers);
 router.get("/servers/invite/:inviteCode", getServerByInvite);
 router.get("/servers/:serverId", optionalAuthMiddleware, getServer);
 router.get("/channels/:channelId/messages", optionalAuthMiddleware, getChannelMessages);

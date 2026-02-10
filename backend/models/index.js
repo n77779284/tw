@@ -19,6 +19,7 @@ if (config.use_env_variable) {
 const discordLoadOrder = [
   'Discord_profile.js',
   'Discord_server.js',
+  'Featured_server.js',
   'Discord_member.js',
   'Discord_channel.js',
   'Discord_channel_message.js',

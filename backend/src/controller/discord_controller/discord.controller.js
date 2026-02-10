@@ -145,6 +145,18 @@ async function getServerByInvite(req, res) {
   }
 }
 
+/** Public: get featured (promotional) servers for opening page, no auth */
+async function getFeaturedServers(req, res) {
+  try {
+    const servers = await discordService.getFeaturedServers();
+    const data = servers.map((s) => discordService.toJSON(s));
+    return generalResponse(res, data, "", true, false, 200);
+  } catch (e) {
+    console.error(e);
+    return generalResponse(res, null, e.message || "Error", false, true, 500);
+  }
+}
+
 // Channels
 async function createChannel(req, res) {
   try {
@@ -334,6 +346,7 @@ module.exports = {
   getServers,
   getServer,
   getServerByInvite,
+  getFeaturedServers,
   updateServer,
   deleteServer,
   updateInviteCode,

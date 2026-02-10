@@ -19,7 +19,12 @@ export async function POST(req: Request) {
     const res = await fetch(BACKEND + "/api/discord/servers/" + serverId + "/channels", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name: body.name, type: body.type || "TEXT" }),
+      body: JSON.stringify({
+        name: body.name,
+        type: body.type || "TEXT",
+        imageUrl: body.imageUrl,
+        bannerUrl: body.bannerUrl,
+      }),
     });
     const data = await res.json();
     if (!res.ok) return new NextResponse(data.message, { status: res.status });

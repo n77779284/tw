@@ -19,11 +19,12 @@ async function getOrCreateProfile(userId, { name = "", imageUrl = "", email = ""
   return profile;
 }
 
-async function createServer(profileId, { name, imageUrl }) {
+async function createServer(profileId, { name, imageUrl, bannerUrl }) {
   const inviteCode = require("crypto").randomUUID().replace(/-/g, "").slice(0, 8);
   const server = await db.Discord_server.create({
     name,
     imageUrl: imageUrl || "",
+    bannerUrl: bannerUrl || "",
     invite_code: inviteCode,
     profile_id: profileId,
   });
@@ -134,18 +135,30 @@ async function leaveServer(serverId, profileId) {
   return true;
 }
 
-async function createChannel(serverId, profileId, { name, type = "TEXT" }) {
+async function createChannel(serverId, profileId, { name, type = "TEXT", imageUrl, bannerUrl }) {
   const server = await db.Discord_server.findByPk(serverId);
   if (!server) return null;
   const member = await db.Discord_member.findOne({ where: { server_id: serverId, profile_id: profileId } });
   if (!member) return null;
-  return db.Discord_channel.create({ name, type, profile_id: profileId, server_id: serverId });
+  return db.Discord_channel.create({
+    name,
+    type,
+    profile_id: profileId,
+    server_id: serverId,
+    image_url: imageUrl || "",
+    banner_url: bannerUrl || "",
+  });
 }
 
 async function updateChannel(channelId, profileId, data) {
   const ch = await db.Discord_channel.findOne({ where: { id: channelId, profile_id: profileId } });
   if (!ch) return null;
-  await ch.update(data);
+  const payload = { ...data };
+  if (payload.imageUrl !== undefined) payload.image_url = payload.imageUrl;
+  if (payload.bannerUrl !== undefined) payload.banner_url = payload.bannerUrl;
+  delete payload.imageUrl;
+  delete payload.bannerUrl;
+  await ch.update(payload);
   return ch;
 }
 
@@ -252,6 +265,43 @@ async function updateDirectMessage(messageId, profileId, data) {
   return msg;
 }
 
+/** Public: get featured (promotional) servers for opening page, no auth */
+async function getFeaturedServers() {
+  const list = await db.Featured_server.findAll({
+    order: [["sort_order", "ASC"]],
+    include: [{ model: db.Discord_server, as: "Discord_server", required: true }],
+  });
+  return list.map((f) => f.Discord_server);
+}
+
+/** Admin: all Discord servers (for dropdown) */
+async function getAllServersForAdmin() {
+  return db.Discord_server.findAll({
+    order: [["name", "ASC"]],
+    attributes: ["id", "name", "imageUrl", "invite_code"],
+  });
+}
+
+/** Admin: add server to featured */
+async function addFeaturedServer(serverId) {
+  const server = await db.Discord_server.findByPk(serverId);
+  if (!server) return null;
+  const max = await db.Featured_server.max("sort_order");
+  await db.Featured_server.create({
+    server_id: serverId,
+    sort_order: (max || 0) + 1,
+  });
+  return server;
+}
+
+/** Admin: remove server from featured */
+async function removeFeaturedServer(serverId) {
+  const row = await db.Featured_server.findOne({ where: { server_id: serverId } });
+  if (!row) return false;
+  await row.destroy();
+  return true;
+}
+
 function toCamel(o) {
   if (!o || typeof o !== "object") return o;
   const r = {};
@@ -297,6 +347,10 @@ module.exports = {
   getServerById,
   getServerByIdPublic,
   getServerByInviteCode,
+  getFeaturedServers,
+  getAllServersForAdmin,
+  addFeaturedServer,
+  removeFeaturedServer,
   updateServer,
   deleteServer,
   updateInviteCode,

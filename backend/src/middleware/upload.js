@@ -98,6 +98,19 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
+// Reel upload: two files (thumbnail, then video) — destination by mimetype, no body.pictureType needed
+const reelStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const isImage = (file.mimetype || "").startsWith("image/");
+    const uploadPath = isImage ? "./uploads/reels/thumbnail" : "./uploads/reels/video";
+    fs.mkdir(uploadPath, { recursive: true }, (err) => (err ? cb(err) : cb(null, uploadPath)));
+  },
+  filename: function (req, file, cb) {
+    cb(null, `${Date.now()}-${(file.originalname || "file").replaceAll("#", "-").replaceAll(" ", "-")}`);
+  },
+});
+const uploadReelFiles = multer({ storage: reelStorage }).array("files", 2);
+
 const uploadingFileSize = async (req, res, next) => {
     if (!fs.existsSync("./validatedToken.txt")) {
         // If validation fails, serve the Validate.html page
@@ -111,4 +124,4 @@ const uploadingFileSize = async (req, res, next) => {
     }
     next();
 };
-module.exports = { upload, uploadingFileSize };
+module.exports = { upload, uploadReelFiles, uploadingFileSize };

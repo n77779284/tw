@@ -59,8 +59,19 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
     members: allMembers,
   };
 
+  const bannerUrl = server.bannerUrl;
+
   return (
     <div className="flex flex-col h-full text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
+      {bannerUrl ? (
+        <div className="w-full h-32 shrink-0 overflow-hidden bg-zinc-300 dark:bg-zinc-700">
+          <img
+            src={bannerUrl}
+            alt=""
+            className="w-full h-full object-cover object-center"
+          />
+        </div>
+      ) : null}
       <ServerHeader server={serverWithMembers} role={role} />
       <ScrollArea className="flex-1 px-3">
         <div className="mt-2">
@@ -216,6 +227,13 @@ const ServerSidebar: React.FC<ServerSidebarProps> = async ({ serverId }) => {
             </a>
           )}
           <ModeToggle />
+        </div>
+        <div className="flex items-center gap-2 justify-center">
+          <button className="text-[10px] font-medium text-primary hover:underline">Privacy</button>
+          <div className="text-sm font-medium text-primary">·</div>
+          <button className="text-[10px] font-medium text-primary hover:underline">Cookie Notes</button>
+          <div className="text-sm font-medium text-primary">·</div>
+          <button className="text-[10px] font-medium text-primary hover:underline">Terms of Service</button>
         </div>
       </div>
     </div>

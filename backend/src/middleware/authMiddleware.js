@@ -62,28 +62,24 @@ async function authMiddleware(req, res, next) {
 
 
 const soketAuthMiddleware = async (socket, next) => {
-  // Retrieve the token from the headers
+  console.log(123123)
   const authToken = socket.handshake.headers["token"] || socket.handshake.auth.token;
 
-  
   if (!authToken) {
-    
-    return next(new Error("Missing token during connection."));
+    // Allow connection without token (guest); handlers can check socket.authData?.user_id
+    socket.authData = { user_id: null };
+    return next();
   }
 
   try {
-    const jwtSecretKey = process.env.screteKey; // Ensure the environment variable is correctly set
-    // Verify the token and decode the user data
+    const jwtSecretKey = process.env.screteKey;
     const authData = jwt.verify(authToken, jwtSecretKey);
-    
-    // Initialize authData on the socket
     socket.authData = { user_id: authData.user_id };
 
-    // Fetch the user from the database
     const isUser = await user_service.getUser({
       user_id: socket.authData.user_id,
     });
-    
+
     if (!isUser) {
       return next(new Error("User not found."));
     }

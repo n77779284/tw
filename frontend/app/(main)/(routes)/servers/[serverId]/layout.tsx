@@ -20,7 +20,9 @@ const ServerIdLayout: React.FC<ServerIdLayoutProps> = async ({ children, params:
       >
         <ServerSidebar serverId={serverId} />
       </aside>
-      <main className="flex-1 min-w-0 h-full pl-0 md:pl-60">{children}</main>
+      <main className="flex-1 min-w-0 h-full pl-0 md:pl-60 flex flex-col text-primary w-full dark:bg-[#2B2D31] bg-[#F2F3F5]">
+        {children}
+      </main>
     </div>
   );
 };

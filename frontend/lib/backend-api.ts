@@ -4,6 +4,7 @@
  */
 
 import type { Server } from "@/types";
+import type { ReelsResponse, ReelComment } from "@/types";
 
 const getBaseUrl = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 const DISCORD_PREFIX = "/api/discord";
@@ -76,6 +77,11 @@ export async function getServerByInviteCode(inviteCode: string) {
   return request("GET", DISCORD_PREFIX + "/servers/invite/" + inviteCode, undefined, undefined, null);
 }
 
+/** Public: get featured (promotional) servers for opening page (no auth) */
+export async function getFeaturedServers(): Promise<Server[]> {
+  return request<Server[]>("GET", DISCORD_PREFIX + "/servers/featured/list", undefined, undefined, null);
+}
+
 export async function createServer(body: { name: string; imageUrl?: string }) {
   return request("POST", DISCORD_PREFIX + "/servers", body);
 }
@@ -146,4 +152,159 @@ export async function getDirectMessages(conversationId: string, params?: { limit
 
 export async function createDirectMessage(body: { conversationId: string; content: string; fileUrl?: string }) {
   return request("POST", DISCORD_PREFIX + "/direct-messages", body);
+}
+
+// Reels (ReelBoost social API)
+/** Get reels feed. Uses auth endpoint if token present, otherwise no-auth. */
+export async function getReels(page = 1, token?: string | null): Promise<ReelsResponse> {
+  const t = token !== undefined ? token : getBackendToken();
+  if (t) {
+    return request<ReelsResponse>("POST", "/api/social/get-social", {
+      social_type: "reel",
+      page,
+      pageSize: 10,
+    }, undefined, t);
+  }
+  return request<ReelsResponse>("POST", "/api/social/get-social-noauth", {
+    social_type: "reel",
+    page,
+    pageSize: 10,
+    order: "random",
+  }, undefined, null);
+}
+
+/** Get presigned URL for S3 upload (image or video). Requires auth. */
+export async function getPresignedUrl(body: {
+  file_type?: string;
+  mime_type?: string;
+}, token?: string | null): Promise<{ presigned_url: string; file_url: string; key?: string; file_name?: string }> {
+  const data = await request<{ presigned_url?: string; file_url?: string; key?: string; file_name?: string }>(
+    "POST",
+    "/api/social/get-presigned-url",
+    { file_type: body.file_type ?? "video", mime_type: body.mime_type ?? "video/mp4" },
+    undefined,
+    token ?? getBackendToken()
+  );
+  const presigned_url = data?.presigned_url ?? (data as { presignedUrl?: string })?.presignedUrl;
+  const file_url = data?.file_url ?? (data as { fileUrl?: string })?.fileUrl;
+  if (typeof presigned_url !== "string" || !presigned_url || typeof file_url !== "string" || !file_url) {
+    throw new Error("Сервер не вернул ссылку для загрузки. Проверьте настройки S3 (MEDIAFLOW=S3) на бэкенде.");
+  }
+  return { presigned_url, file_url, key: data?.key, file_name: data?.file_name };
+}
+
+/** Upload file to S3 using presigned URL. */
+export async function uploadFileToPresignedUrl(
+  presignedUrl: string,
+  file: File
+): Promise<void> {
+  if (typeof presignedUrl !== "string" || !presignedUrl.startsWith("http")) {
+    throw new Error("Некорректная ссылка для загрузки. Проверьте настройки S3 на бэкенде.");
+  }
+  const res = await fetch(presignedUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!res.ok) throw new Error(`Ошибка загрузки в хранилище: ${res.status}`);
+}
+
+/** Upload reel (S3 flow: thumbnail + video URLs). Requires auth. */
+export async function uploadReel(body: {
+  social_type: "reel";
+  social_desc?: string;
+  location?: string;
+  music_id?: number | null;
+  file_media_1: string;
+  file_media_2: string;
+}, token?: string | null): Promise<{ social_id: number }> {
+  const t = token ?? getBackendToken();
+  if (!t) throw new Error("Auth required");
+  const url = getBaseUrl() + "/api/social/upload-social";
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${t}`,
+    },
+    body: JSON.stringify({
+      social_type: "reel",
+      social_desc: body.social_desc ?? "",
+      location: body.location ?? "",
+      music_id: body.music_id ?? null,
+      file_media_1: body.file_media_1,
+      file_media_2: body.file_media_2,
+    }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.message || json.error || "Upload failed");
+  if (json.status === false) throw new Error(json.message || "Upload failed");
+  return json.data ?? { social_id: 0 };
+}
+
+/** Like or unlike a reel. Requires auth. user_id = reel owner (reel.User.user_id). */
+export async function likeReel(
+  socialId: number,
+  userId: number,
+  token?: string | null
+): Promise<void> {
+  await request(
+    "POST",
+    "/api/like/like-unlike",
+    { social_id: socialId, user_id: userId, social_type: "reel" },
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+/** Save or unsave a reel. Requires auth. */
+export async function saveReel(socialId: number, token?: string | null): Promise<void> {
+  await request(
+    "POST",
+    "/api/save/save-unsave",
+    { social_id: socialId },
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+/** Get comments for a reel. Requires auth. */
+export async function getReelComments(
+  socialId: number,
+  page = 1,
+  pageSize = 20,
+  token?: string | null
+): Promise<{ Records: ReelComment[]; Pagination: { total_records: number } }> {
+  const data = await request<{
+    Records?: ReelComment[];
+    Pagination?: { total_records: number };
+    pagination?: { total_records: number };
+  }>(
+    "POST",
+    "/api/comment/show-comment",
+    { social_id: socialId, page, pageSize, include: "User" },
+    undefined,
+    token ?? getBackendToken()
+  );
+  const pagination = data?.Pagination ?? data?.pagination;
+  return {
+    Records: data?.Records ?? [],
+    Pagination: { total_records: pagination?.total_records ?? 0 },
+  };
+}
+
+/** Add comment on a reel. Requires auth. user_id = reel owner. */
+export async function addReelComment(
+  socialId: number,
+  comment: string,
+  userId: number,
+  token?: string | null
+): Promise<void> {
+  await request(
+    "POST",
+    "/api/comment/add-comment",
+    { social_id: socialId, comment, user_id: userId, social_type: "reel" },
+    undefined,
+    token ?? getBackendToken()
+  );
 }

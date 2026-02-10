@@ -95,22 +95,23 @@ async function uploadSocial(req, res) {
     let media_location;
 
     /* ---------- MEDIA PICK ---------- */
-    if (process.env.MEDIAFLOW === "S3") {        
-      if (!req.body.file_media_1) {
-        return generalResponse(res, {}, "File Data is missing", false, true, 404);
-      }
+    // URL from body (S3, UploadThing, etc.) or files from multer (LOCAL)
+    if (req.body.file_media_1) {
       post_media = req.body.file_media_1;
     } else {
+      if (process.env.MEDIAFLOW === "S3") {
+        return generalResponse(res, {}, "File Data is missing", false, true, 404);
+      }
       post_media = req.files?.[0]?.path;
     }
 
     if (social_type === "reel") {
-      if (process.env.MEDIAFLOW === "S3") {
-        if (!req.body.file_media_2) {
-          return generalResponse(res, {}, "File Data is missing", false, true, 404);
-        }
+      if (req.body.file_media_2) {
         media_location = req.body.file_media_2;
       } else {
+        if (process.env.MEDIAFLOW === "S3") {
+          return generalResponse(res, {}, "File Data is missing", false, true, 404);
+        }
         media_location = req.files?.[1]?.path;
       }
     }
@@ -522,6 +523,8 @@ async function showSocialswithoutauth(req, res) {
             socialJson.total_likes = likes.Pagination.total_records;
             socialJson.total_saves = saves.Pagination.total_records;
             socialJson.isFollowing = false;
+            socialJson.isLiked = false;
+            socialJson.isSaved = false;
 
             // Add the isLiked, total_comments, and total_likes properties
 

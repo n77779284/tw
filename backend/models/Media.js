@@ -24,15 +24,12 @@ module.exports = (sequelize, DataTypes) => {
                 if (!rawUrl || rawUrl == "") {
                     return "";
                 }
-                if (rawUrl?.includes("amazonaws.com") || rawUrl?.includes("cloudfront.net")) {
-                    return rawUrl
+                // Already absolute URL (S3, CloudFront, utfs.io, etc.) — return as-is
+                if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+                    return rawUrl;
                 }
                 let fullUrl = process.env.baseUrl + "/" + rawUrl;
-
-                fullUrl == process.env.baseUrl + "/" ? ""
-                    : fullUrl;
-
-                return fullUrl;
+                return fullUrl === process.env.baseUrl + "/" ? "" : fullUrl;
             },
         },
         quality: {

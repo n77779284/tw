@@ -5,9 +5,7 @@ const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/api/auth/set-token", "/api/uploa
 
 export function middleware(req: NextRequest) {
   const isPublic = PUBLIC_PATHS.some((p) => req.nextUrl.pathname.startsWith(p));
-
   if (isPublic) return NextResponse.next();
-  // Auth is optional: do not redirect to sign-in when no token
   return NextResponse.next();
 }
 

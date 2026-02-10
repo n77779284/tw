@@ -35,6 +35,29 @@ export const ourFileRouter = {
   )
     .middleware(() => handleAuth())
     .onUploadComplete(() => {}),
+
+  channelImage: f(
+    { image: { maxFileSize: "4MB", maxFileCount: 1 } },
+    { awaitServerData: false }
+  )
+    .middleware(() => handleAuth())
+    .onUploadComplete(() => {}),
+
+  /** Превью рила (картинка) */
+  reelThumbnail: f(
+    { image: { maxFileSize: "4MB", maxFileCount: 1 } },
+    { awaitServerData: false }
+  )
+    .middleware(() => handleAuth())
+    .onUploadComplete(() => {}),
+
+  /** Видео рила */
+  reelVideo: f(
+    { video: { maxFileSize: "128MB", maxFileCount: 1 } },
+    { awaitServerData: false }
+  )
+    .middleware(() => handleAuth())
+    .onUploadComplete(() => {}),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

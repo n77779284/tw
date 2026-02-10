@@ -5,20 +5,18 @@ import { NavigationAction } from "./navigation-action";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { NavigationItem } from "./navigation-item";
-import { ModeToggle } from "../mode-toggle";
-import { UserButton } from "@/components/navigation/user-button";
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 const NavigationSidebar = async () => {
   const profile = await currentProfile();
   const token = (await cookies()).get("backend_token")?.value ?? null;
   const servers = token ? await getServers(token) : [];
   const serverList = Array.isArray(servers) ? servers : [];
-  console.log(123123,profile)
 
   return (
     <div className="space-y-4 flex flex-col items-center h-full text-primary w-full dark:bg-[#1E1F22] bg-[#E3E5E8] py-3 min-w-[72px]">
-      <NavigationAction />
+      <Link href="/" className="h-[48px] w-[48px] rounded-[24px] bg-primary/10" />
       <Separator className="h-[2px] bg-zinc-300 dark:bg-zinc-700 rounded-md w-10 mx-auto" />
       <ScrollArea className="flex-1 w-full">
         {serverList.map(
@@ -33,6 +31,7 @@ const NavigationSidebar = async () => {
           )
         )}
       </ScrollArea>
+      <NavigationAction />
     </div>
   );
 };

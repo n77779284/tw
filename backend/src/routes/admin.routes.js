@@ -26,6 +26,7 @@ const language_controller = require('../controller/Admin_controller/Language.con
 const project_config = require('../controller/Admin_controller/ProjectConf.controller');
 const music_controller = require('../controller/Admin_controller/Music_controller/Music.controller');
 const notification_controller = require('../controller/Admin_controller/Pushnotification.controller');
+const featured_server_controller = require('../controller/Admin_controller/FeaturedServer.controller');
 
 // No Auth User Routes
 
@@ -123,4 +124,11 @@ router.post('/update-music', music_controller.update_Music);
 // Notification Routes
 router.post('/send-broadcast-notification', notification_controller.broadcastMessage);
 router.post('/list-broadcast-notification', notification_controller.getbroadcastMessage);
+
+// Featured (promotional) servers for opening page
+router.post('/discord/all-servers', featured_server_controller.getAllServers);
+router.post('/discord/featured-servers', featured_server_controller.getFeaturedList);
+router.post('/discord/featured-servers/add', featured_server_controller.addFeatured);
+router.post('/discord/featured-servers/remove', featured_server_controller.removeFeatured);
+
 module.exports = router;

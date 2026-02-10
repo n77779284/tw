@@ -8,24 +8,27 @@ import { FileIcon, X } from "lucide-react";
 interface FileUploadProps {
   onChange: (url?: string) => void;
   value?: string | null;
-  endpoint: "messageFile" | "serverImage";
+  endpoint: "messageFile" | "serverImage" | "channelImage";
+  variant?: "avatar" | "banner";
 }
 
 const FileUpload: React.FC<FileUploadProps> = ({
   endpoint,
   onChange,
   value,
+  variant = "avatar",
 }) => {
   const valueStr = value ?? "";
   const fileType = valueStr.split(".").pop() ?? "";
 
   if (valueStr && fileType !== "pdf") {
+    const isBanner = variant === "banner";
     return (
-      <div className="relative h-20 w-20 shrink-0">
+      <div className={`relative shrink-0 ${isBanner ? "h-20 w-full min-w-[200px]" : "h-20 w-20"}`}>
         <img
           src={valueStr}
           alt="Uploaded"
-          className="h-20 w-20 rounded-full object-cover"
+          className={isBanner ? "h-20 w-full rounded-md object-cover" : "h-20 w-20 rounded-full object-cover"}
         />
         <button
           onClick={() => onChange("")}

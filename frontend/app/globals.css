@@ -80,3 +80,8 @@ body,
     @apply bg-background text-foreground;
   }
 }
+
+/* Скрыть скроллбар в ленте рилсов */
+.reels-scroll::-webkit-scrollbar {
+  display: none;
+}

@@ -37,6 +37,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useModal } from "@/hooks/use-modal-store";
 import type { ChannelType } from "@/types";
 import { useEffect } from "react";
+import FileUpload from "../file-upload";
 
 const formSchema = z.object({
   name: z
@@ -47,6 +48,8 @@ const formSchema = z.object({
       error: "Channel Name cannot be 'general'",
     }),
   type: z.enum(["TEXT", "AUDIO", "VIDEO"]),
+  imageUrl: z.string().optional(),
+  bannerUrl: z.string().optional(),
 });
 
 const EditChannelModal = () => {
@@ -64,6 +67,8 @@ const EditChannelModal = () => {
     defaultValues: {
       name: "",
       type: channel?.type || "TEXT",
+      imageUrl: "",
+      bannerUrl: "",
     },
   });
 
@@ -71,6 +76,8 @@ const EditChannelModal = () => {
     if (channel) {
       form.setValue("name", channel.name);
       form.setValue("type", channel.type);
+      form.setValue("imageUrl", channel.imageUrl ?? "");
+      form.setValue("bannerUrl", channel.bannerUrl ?? "");
     }
   }, [channel, form]);
 
@@ -85,7 +92,12 @@ const EditChannelModal = () => {
         },
       });
 
-      await axios.patch(url, values);
+      await axios.patch(url, {
+        name: values.name,
+        type: values.type,
+        imageUrl: values.imageUrl || undefined,
+        bannerUrl: values.bannerUrl || undefined,
+      });
       routes.refresh();
       onClose();
     } catch (error) {
@@ -133,6 +145,46 @@ const EditChannelModal = () => {
 
               <FormField
                 control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
+                      Иконка канала
+                    </FormLabel>
+                    <FormControl>
+                      <FileUpload
+                        endpoint="channelImage"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        variant="avatar"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="bannerUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
+                      Баннер канала
+                    </FormLabel>
+                    <FormControl>
+                      <FileUpload
+                        endpoint="channelImage"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        variant="banner"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="type"
                 render={({ field }) => (
                   <FormItem>
@@ -167,7 +219,7 @@ const EditChannelModal = () => {
             </div>
             <DialogFooter className="flex bg-gray-100 px-6 py-4">
               <Button variant="primary" disabled={isLoading}>
-                Create
+                Save
               </Button>
             </DialogFooter>
           </form>

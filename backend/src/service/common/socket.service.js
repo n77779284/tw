@@ -104,8 +104,13 @@ const initSocket = (serverwithsockets) => {
 
     // Handle disconnection
     socket.on("disconnect", async () => {
-      await updateUser({ socket_id: "" }, { user_id: socket.authData.user_id });
-      const isUser = await getUser({ user_id: socket.authData.user_id });
+      const userId = socket.authData?.user_id;
+      if (!userId) {
+        console.log(`Client disconnected: ${socket.id}`);
+        return;
+      }
+      await updateUser({ socket_id: "" }, { user_id: userId });
+      const isUser = await getUser({ user_id: userId });
       if (!isUser) {
         return new Error("User not found.");
       }

@@ -8,6 +8,16 @@ const getmac = require("getmac").default;
 const os = require("os");
 const axios = require("axios");
 
+/** Normalize multer file path to relative URL path (e.g. uploads/logo/file.png) so baseUrl + path works everywhere. */
+function relativeUploadPath(filePath) {
+  if (!filePath || typeof filePath !== "string") return filePath;
+  const normalized = filePath.replace(/\\/g, "/").trim();
+  const uploadsIndex = normalized.indexOf("uploads/");
+  if (uploadsIndex !== -1) return normalized.slice(uploadsIndex);
+  if (normalized.startsWith("uploads/")) return normalized;
+  return normalized.replace(/^\.?\//, "");
+}
+
 function getMacAddress() {
 
     try {
@@ -38,8 +48,6 @@ function getServerIP() {
 
 async function get_Config(req, res) {
     try {
-        console.log("hitting");
-        
         const config = await getConfig({ config_id: 1 });
         if (!config) {
             return generalResponse(
@@ -51,9 +59,11 @@ async function get_Config(req, res) {
                 404
             );
         }
+        // get({ plain: true }) applies model getters so app_logo_light etc. become full URLs
+        const configData = config.get ? config.get({ plain: true }) : config;
         return generalResponse(
             res,
-            config,
+            configData,
             "Config found",
             true,
             false,
@@ -177,19 +187,19 @@ async function update_Config(req, res) {
 
 
         if (req.app_logo_light?.length > 0) {
-            filteredData.app_logo_light = req.app_logo_light[0].path;
+            filteredData.app_logo_light = relativeUploadPath(req.app_logo_light[0].path);
         }
         if (req.app_logo_dark?.length > 0) {
-            filteredData.app_logo_dark = req.app_logo_dark[0].path;
+            filteredData.app_logo_dark = relativeUploadPath(req.app_logo_dark[0].path);
         }
         if (req.splash_image?.length > 0) {
-            filteredData.splash_image = req.splash_image[0].path;
+            filteredData.splash_image = relativeUploadPath(req.splash_image[0].path);
         }
         if (req.web_logo_light?.length > 0) {
-            filteredData.web_logo_light = req.web_logo_light[0].path;
+            filteredData.web_logo_light = relativeUploadPath(req.web_logo_light[0].path);
         }
         if (req.web_logo_dark?.length > 0) {
-            filteredData.web_logo_dark = req.web_logo_dark[0].path;
+            filteredData.web_logo_dark = relativeUploadPath(req.web_logo_dark[0].path);
         }
         if (filteredData.phone_authentication !== undefined || filteredData.email_authentication !== undefined) {
             const oldConfig = await getConfig({ config_id: 1 })

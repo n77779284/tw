@@ -1,3 +1,14 @@
+/** Build full image URL: baseUrl must be set in .env. Returns "" if no path or value is a placeholder (e.g. "app_logo_light"). */
+function projectConfImageUrl(raw) {
+  const base = (process.env.baseUrl || "").replace(/\/$/, "");
+  if (!base) return "";
+  let pathPart = (raw || "").trim().replace(/\\/g, "/").replace(/^\.?\/*/, "");
+  if (!pathPart) return "";
+  // Default/placeholder values in DB are literal strings like "app_logo_light" — don't build URL for them
+  if (!pathPart.includes("uploads/") && !pathPart.startsWith("http")) return "";
+  return `${base}/${pathPart}`;
+}
+
 module.exports = (sequelize, DataTypes) => {
   const Project_conf = sequelize.define("Project_conf", {
       config_id: {
@@ -36,9 +47,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("app_logo_light");
-          const imageUrls = `${process.env.baseUrl}/${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("app_logo_light"));
         },
       },
       app_logo_dark: {
@@ -46,9 +55,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("app_logo_dark");
-          const imageUrls = `${process.env.baseUrl}/${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("app_logo_dark"));
         },
       },
       splash_image: {
@@ -56,9 +63,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("splash_image");
-          const imageUrls = `${process.env.baseUrl}/${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("splash_image"));
         },
       },
       one_signal_app_id: {
@@ -142,9 +147,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("web_logo_light");
-          const imageUrls = `${process.env.baseUrl}/${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("web_logo_light"));
         },
       },
       web_logo_dark: {
@@ -152,9 +155,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("web_logo_dark");
-          const imageUrls = `${process.env.baseUrl}/${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("web_logo_dark"));
         },
       },
       twilio_account_sid: {
@@ -279,9 +280,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: "",
         get() {
-          const raw_urls = this.getDataValue("email_banner");
-          const imageUrls = `${process.env.baseUrl}${raw_urls}`;
-          return imageUrls != process.env.baseUrl ? imageUrls : ``;
+          return projectConfImageUrl(this.getDataValue("email_banner"));
         },
       },
       privacy_policy: {

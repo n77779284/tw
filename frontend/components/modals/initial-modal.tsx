@@ -50,6 +50,7 @@ const formSchema = z.object({
     .min(1, { error: "Server Name is required" })
     .max(32, { error: "Server Name is too long" }),
   imageUrl: z.string().optional(),
+  bannerUrl: z.string().optional(),
   chronicle: z.string().optional(),
   rate: z.string().optional(),
   url: z.string().optional(),
@@ -69,6 +70,7 @@ const InitialModal = () => {
     defaultValues: {
       name: "",
       imageUrl: "",
+      bannerUrl: "",
       chronicle: "",
       rate: "",
       url: "",
@@ -111,17 +113,41 @@ const InitialModal = () => {
                   name="imageUrl"
                   render={({ field }) => (
                     <FormItem>
+                      <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
+                        Иконка сервера
+                      </FormLabel>
                       <FormControl>
                         <FileUpload
                           endpoint="serverImage"
                           value={field.value ?? ""}
                           onChange={field.onChange}
+                          variant="avatar"
                         />
                       </FormControl>
                     </FormItem>
                   )}
                 />
               </div>
+              <FormField
+                control={form.control}
+                name="bannerUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
+                      Баннер сервера
+                    </FormLabel>
+                    <FormControl>
+                      <FileUpload
+                        endpoint="serverImage"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        variant="banner"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="name"

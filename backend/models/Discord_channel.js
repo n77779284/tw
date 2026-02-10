@@ -27,6 +27,8 @@ module.exports = (sequelize, DataTypes) => {
         references: { model: "Discord_server", key: "id" },
         onDelete: "CASCADE",
       },
+      image_url: { type: DataTypes.TEXT, allowNull: true, defaultValue: "" },
+      banner_url: { type: DataTypes.TEXT, allowNull: true, defaultValue: "" },
     },
     { tableName: "Discord_channel", underscored: true, timestamps: true }
   );

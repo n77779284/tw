@@ -2,10 +2,14 @@ import { ChatHeader } from "@/components/chat/chat-header";
 import { ChatInput } from "@/components/chat/chat-input";
 import { ChatMessages } from "@/components/chat/chat-messages";
 import { MediaRoom } from "@/components/media-room";
+import { ServerJoinBar } from "@/components/server/server-join-bar";
 import { currentProfile } from "@/lib/current-profile";
 import { getServer } from "@/lib/backend-api";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+
+// Снижает вероятность "failed to pipe response" при быстрой навигации (известный баг Next.js)
+export const dynamic = "force-dynamic";
 
 interface ChannelIdProps {
   params: { serverId: string; channelId: string };
@@ -27,6 +31,14 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
         name={channel.name}
         serverId={channel.serverId || serverId}
         type="channel"
+        imageUrl={channel.imageUrl}
+        bannerUrl={channel.bannerUrl}
+      />
+      <ServerJoinBar
+        inviteCode={server.inviteCode}
+        isMember={!!member}
+        isLoggedIn={!!profile}
+        serverName={server.name}
       />
       {channel.type === "TEXT" && (
         <>

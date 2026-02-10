@@ -21,7 +21,8 @@ const { default_entries } = require("./src/service/repository/default_entries.se
 const { likeanalysisadvanced, Like_anaLyzer } = require("./src/controller/like_controller/like.controller");
 const { signupUser, OtpVerification, register, login } = require("./src/controller/user_controller/auth.controller");
 
-const port = 3001; // backend API; frontend uses 3000    
+// Port priority: PORT (Render/Heroku) > Port (.env) > 3001 (default)
+const port = process.env.PORT || process.env.Port || 3001; // backend API; frontend uses 3000    
 
 // Create the HTTP server
 const server = http.createServer(app);
@@ -31,13 +32,13 @@ app.use(cors({
     origin: "*",
 }));
 
-// Set up the socket server
+// Set up the socket server (WebSocket + polling). CORS: любой origin (localhost:3000 и т.д.)
 const io = socketIo(server, {
-    cors: {
-        origin: true,
-    },
-    path: '/socket',
+    cors: { origin: true, methods: ["GET", "POST"] },
+    path: "/socket",
+    transports: ["websocket", "polling"],
 });
+console.log("Socket.IO: path /socket, transports websocket+polling");
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));

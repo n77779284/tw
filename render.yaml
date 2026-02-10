@@ -1,0 +1,86 @@
+# Render Blueprint для stream-app
+# Деплой: Backend (с Admin) + Frontend
+# Используется существующая PostgreSQL БД
+
+services:
+  # ============================================
+  # 1. PostgreSQL Database (существующая БД)
+  # ============================================
+  # Используется существующая БД на Render:
+  # postgresql://user:ARsNex5LWlhVQNbm3por1qIXjCML0eis@dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com/tw_rotn
+  # Если нужно создать новую БД, раскомментируй ниже:
+  # - type: pspg
+  #   name: stream-app-db
+  #   databaseName: reel_boost
+  #   user: stream_app_user
+  #   plan: free
+
+  # ============================================
+  # 2. Backend + Admin (Express + Vite Admin)
+  # ============================================
+  - type: web
+    name: stream-app-backend
+    env: node
+    plan: free  # или starter для продакшена
+    region: frankfurt  # или другой регион
+    buildCommand: |
+      cd backend && npm install &&
+      cd ../admin && npm install && npm run build &&
+      cd ../backend
+    startCommand: cd backend && node index.js
+    envVars:
+      # Обязательные
+      # Port: Render автоматически устанавливает PORT, код использует PORT || Port || 3001
+      - key: baseUrl
+        sync: false  # Установи вручную: https://your-backend.onrender.com
+      # Существующая PostgreSQL БД
+      - key: DB_HOST
+        value: dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com
+      - key: DB_USERNAME
+        value: user
+      - key: DB_PASSWORD
+        value: ARsNex5LWlhVQNbm3por1qIXjCML0eis
+      - key: DB_DATABASE
+        value: tw_rotn
+      - key: DB_SSL
+        value: "true"  # Render требует SSL для PostgreSQL
+      - key: screteKey
+        generateValue: true  # Render сгенерирует случайный секрет
+      - key: MEDIAFLOW
+        value: LOCAL  # Для продакшена лучше использовать S3
+      # - key: STRIPE_SECRET_KEY
+      #   sync: false
+      # - key: TWILIO_ACCOUNT_SID
+      #   sync: false
+      # - key: EMAIL
+      #   sync: false
+      # - key: S3_REGION
+      #   sync: false
+
+  # ============================================
+  # 3. Frontend (Next.js)
+  # ============================================
+  - type: web
+    name: stream-app-frontend
+    env: node
+    plan: free  # или starter для продакшена
+    region: frankfurt  # тот же регион что и backend
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start
+    envVars:
+      # Обязательные
+      - key: NEXT_PUBLIC_API_URL
+        sync: false  # Установи вручную после деплоя backend: https://your-backend.onrender.com
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false  # Установи вручную после деплоя: https://your-frontend.onrender.com
+      # Опциональные (раскомментируй если используешь)
+      # - key: UPLOADTHING_SECRET
+      #   sync: false
+      # - key: UPLOADTHING_APP_ID
+      #   sync: false
+      # - key: LIVEKIT_API_KEY
+      #   sync: false
+      # - key: LIVEKIT_API_SECRET
+      #   sync: false
+      # - key: NEXT_PUBLIC_LIVEKIT_URL
+      #   sync: false
