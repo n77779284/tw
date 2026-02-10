@@ -1,4 +1,7 @@
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const Stripe = require("stripe");
+
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+const stripe = stripeSecretKey ? Stripe(stripeSecretKey) : null;
 
 /**
  * Creates a Stripe Payment Intent with static shipping
@@ -9,6 +12,9 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
  * @returns {Promise<string>} clientSecret
  */
 async function createStripeIntent({ email, name, amount }) {
+    if (!stripe) {
+        throw new Error("Stripe is not configured. Missing STRIPE_SECRET_KEY environment variable.");
+    }
     if (!email || !name) throw new Error("Email and Name are required");
     if (!amount || amount <= 0) throw new Error("Amount must be greater than zero");
 
