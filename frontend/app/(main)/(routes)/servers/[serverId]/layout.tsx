@@ -6,13 +6,13 @@ import { cookies } from "next/headers";
 interface ServerIdLayoutProps {
   children: React.ReactNode;
   params: { serverId: string };
-  // Parallel route slot expected by Next.js (e.g. @sidebar)
   sidebar: React.ReactNode;
 }
 
 const ServerIdLayout = async ({
   children,
   params: { serverId },
+  sidebar,
 }: ServerIdLayoutProps) => {
   const token = (await cookies()).get("backend_token")?.value ?? null;
   const server = await getServer(serverId, token);
