@@ -96,3 +96,7 @@
 3. **Admin:** в `admin/.env` — `VITE_API_URL`.
 
 После логина через бэкенд нужно выставлять cookie `backend_token` (JWT) — тогда фронт и прокси смогут ходить в API.
+
+
+Email: demo@reelboost.com
+Password: Admin@123

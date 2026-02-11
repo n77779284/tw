@@ -20,6 +20,15 @@ type MessageWithMemberWithProfile = Message & {
 
 const DATE_FORMAT = "dd/MM/yyyy, HH:mm";
 
+// Helper function to safely parse a date
+function safeParseDate(dateValue: string | null | undefined): Date {
+  if (!dateValue) return new Date();
+  const parsed = new Date(dateValue);
+  // Check if the date is valid
+  if (isNaN(parsed.getTime())) return new Date();
+  return parsed;
+}
+
 interface ChatMessagesProps {
   name: string;
   member?: Member | null;
@@ -130,7 +139,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
                 content={message.content}
                 fileUrl={message.fileUrl}
                 deleted={message.deleted}
-                timestamp={format(new Date(message.createdAt ?? Date.now()), DATE_FORMAT)}
+                timestamp={format(safeParseDate(message.createdAt), DATE_FORMAT)}
                 isUpdated={message.updatedAt !== message.createdAt}
                 socketUrl={socketUrl}
                 socketQuery={socketQuery}

@@ -10,6 +10,7 @@ const getBaseUrl = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:30
 const DISCORD_PREFIX = "/api/discord";
 
 let backendToken: string | null = null;
+let tokenFetchPromise: Promise<string | null> | null = null;
 
 export function setBackendToken(token: string | null) {
   backendToken = token;
@@ -29,6 +30,39 @@ export function getBackendToken(): string | null {
   return null;
 }
 
+// Fetch token from cookie via API if not in localStorage (for client-side calls)
+async function getBackendTokenAsync(): Promise<string | null> {
+  const cached = getBackendToken();
+  if (cached) return cached;
+  
+  // Only fetch from API in browser environment
+  if (typeof window === "undefined") return null;
+  
+  // If there's already a fetch in progress, wait for it
+  if (tokenFetchPromise) return tokenFetchPromise;
+  
+  // Start a new fetch
+  tokenFetchPromise = (async () => {
+    try {
+      const res = await fetch("/api/auth/token");
+      const data = await res.json();
+      const token = data?.token ?? null;
+      if (token) {
+        setBackendToken(token);
+        return token;
+      }
+      return null;
+    } catch (e) {
+      // Silently fail - token might not be available
+      return null;
+    } finally {
+      tokenFetchPromise = null;
+    }
+  })();
+  
+  return tokenFetchPromise;
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -36,7 +70,20 @@ async function request<T>(
   params?: Record<string, string>,
   tokenOverride?: string | null
 ): Promise<T> {
-  const token = tokenOverride !== undefined ? tokenOverride : getBackendToken();
+  // If tokenOverride is explicitly null, don't send auth header (for public endpoints)
+  // Otherwise, try to get token from override, localStorage, or API
+  let token: string | null = null;
+  if (tokenOverride !== undefined) {
+    token = tokenOverride;
+  } else {
+    // Try localStorage first (synchronous)
+    token = getBackendToken();
+    // If not found and we're in browser, try fetching from cookie via API
+    if (!token && typeof window !== "undefined") {
+      token = await getBackendTokenAsync();
+    }
+  }
+  
   const url = new URL(getBaseUrl() + path);
   if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   const res = await fetch(url.toString(), {
