@@ -111,6 +111,24 @@ const reelStorage = multer.diskStorage({
 });
 const uploadReelFiles = multer({ storage: reelStorage }).array("files", 2);
 
+// Stream thumbnail: single image for live stream preview (last frame)
+const streamThumbnailStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadPath = "./uploads/stream-thumbnails";
+    fs.mkdir(uploadPath, { recursive: true }, (err) =>
+      err ? cb(err) : cb(null, uploadPath)
+    );
+  },
+  filename: function (req, file, cb) {
+    const username = (req.params && req.params.username) || "stream";
+    const safe = String(username).replace(/[^a-zA-Z0-9_-]/g, "_");
+    cb(null, `stream_${safe}_${Date.now()}.jpg`);
+  },
+});
+const uploadStreamThumbnail = multer({ storage: streamThumbnailStorage }).single(
+  "thumbnail"
+);
+
 const uploadingFileSize = async (req, res, next) => {
     if (!fs.existsSync("./validatedToken.txt")) {
         // If validation fails, serve the Validate.html page
@@ -124,4 +142,9 @@ const uploadingFileSize = async (req, res, next) => {
     }
     next();
 };
-module.exports = { upload, uploadReelFiles, uploadingFileSize };
+module.exports = {
+  upload,
+  uploadReelFiles,
+  uploadStreamThumbnail,
+  uploadingFileSize,
+};

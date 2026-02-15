@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Open_Sans } from "next/font/google";
+import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
 import { ModalProvider } from "@/components/providers/modal-provider";
@@ -38,6 +39,7 @@ export default function RootLayout({
             <QueryProvider>{children}</QueryProvider>
           </SocketProvider>
         </ThemeProvider>
+        <Toaster theme="dark" position="bottom-center" richColors />
         <Analytics />
       </body>
     </html>

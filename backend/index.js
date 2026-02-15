@@ -40,7 +40,26 @@ const io = socketIo(server, {
 });
 console.log("Socket.IO: path /socket, transports websocket+polling");
 
-app.use(bodyParser.json());
+// LiveKit webhook: capture raw body BEFORE bodyParser (SHA256 verification needs exact body)
+// Accept both application/webhook+json and application/json (ngrok/proxies may change Content-Type)
+app.post(
+  "/api/twitch-stream/webhook/livekit",
+  express.raw({ type: ["application/webhook+json", "application/json"] }),
+  (req, res, next) => {
+    req.rawBody = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+    next();
+  }
+);
+
+// Fallback: preserve raw body when bodyParser parses this path (e.g. with query string)
+app.use(bodyParser.json({
+  verify: (req, res, buf) => {
+    const pathname = (req.originalUrl || "").split("?")[0];
+    if (pathname === "/api/twitch-stream/webhook/livekit") {
+      req.rawBody = buf.toString("utf8");
+    }
+  },
+}));
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // Auth routes explicitly (avoid 404 from router chain)
@@ -60,6 +79,10 @@ initSocket(io);
 app.use((req, res, next) => {
     if (req.path === "/api/validate") {
         // Allow the validation route to be accessed without validation
+        return next();
+    }
+    if (req.path.startsWith("/uploads/")) {
+        // Serve uploads (stream thumbnails, profile pics, etc.) without validation
         return next();
     }
 

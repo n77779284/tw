@@ -47,6 +47,7 @@
 | `MSG_91_AUTH_KEY`, `MSG_91_TEMPLATE_ID`, `MSG91_SENDER_ID` | **MSG91** | SMS (альтернатива Twilio, часто для Индии) | [MSG91](https://msg91.com) |
 | `ONE_SIGNAL_APP_ID`, `ONE_SIGNAL_API_KEY`, `ANDROID_CHANNEL_ID` | **OneSignal** | Push-уведомления | [OneSignal](https://onesignal.com) |
 | `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | **Amazon S3** | Хранение медиа (если `MEDIAFLOW=S3`) | [AWS Console](https://console.aws.amazon.com) → IAM + S3 |
+| `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | **LiveKit** | Twitch-style стриминг (ingress, rooms, токены) | [LiveKit Cloud](https://cloud.livekit.io) |
 
 Остальное (например `APP_NAME`, `JWT_EXPIRY`) — по желанию, в коде есть дефолты.
 

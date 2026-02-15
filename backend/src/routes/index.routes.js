@@ -19,6 +19,7 @@ const admin_routes= require("./admin.routes")
 const avatar_routes= require("./Avatar.routes") 
 const language_routes= require("./Language.routes");
 const discord_routes = require("./discord.routes");
+const twitch_stream_routes = require("./twitch_stream.routes");
 const { get_Config } = require("../controller/Admin_controller/ProjectConf.controller");
 
 const router = Router();
@@ -53,5 +54,8 @@ router.get("/project_conf", get_Config)
 
 // Discord (servers, channels, messages) — one DB, Sequelize
 router.use("/discord", discord_routes);
+
+// Twitch-style streaming with LiveKit
+router.use("/twitch-stream", twitch_stream_routes);
 
 module.exports = router;

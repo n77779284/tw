@@ -85,3 +85,12 @@ body,
 .reels-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* Hidden scrollbar for stream player */
+.hidden-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hidden-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -420,6 +420,12 @@ module.exports = (sequelize, DataTypes) => {
       onDelete: "CASCADE",
     });
 
+    // Twitch-style streaming
+    User.hasOne(models.Twitch_stream, {
+      foreignKey: "user_id",
+      onDelete: "CASCADE",
+    });
+
     // Dynamic_Admins
     // User.hasMany(models.Transaction_conf, {
     //   as: 'uploader',

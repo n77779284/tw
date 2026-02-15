@@ -6,9 +6,9 @@ services:
   # ============================================
   # 1. PostgreSQL Database (существующая БД)
   # ============================================
-  # Используется существующая БД на Render:
-  # postgresql://user:ARsNex5LWlhVQNbm3por1qIXjCML0eis@dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com/tw_rotn
-  # Если нужно создать новую БД, раскомментируй ниже:
+  # Для локальной разработки используй настройки из backend/.env:
+  # DB_HOST=localhost, DB_USERNAME=postgres, DB_DATABASE=reel_boost, DB_SSL=false
+  # Если нужно создать новую БД на Render, раскомментируй ниже:
   # - type: pspg
   #   name: stream-app-db
   #   databaseName: reel_boost
@@ -33,15 +33,16 @@ services:
       # Port: Render автоматически устанавливает PORT, код использует PORT || Port || 3001
       - key: baseUrl
         sync: false  # Установи вручную: https://your-backend.onrender.com
-      # Существующая PostgreSQL БД
+      # PostgreSQL БД (для продакшена на Render установи вручную)
+      # Для локальной разработки используй backend/.env с localhost
       - key: DB_HOST
-        sync: false  # Установи вручную: dpg-d60gv3cr85hc73av5v90-a.oregon-postgres.render.com
+        sync: false  # Установи вручную: хост PostgreSQL (для Render) или localhost (локально)
       - key: DB_USERNAME
-        sync: false  # Установи вручную: user
+        sync: false  # Установи вручную: пользователь БД (postgres для локальной разработки)
       - key: DB_PASSWORD
-        sync: false  # Установи вручную: ARsNex5LWlhVQNbm3por1qIXjCML0eis
+        sync: false  # Установи вручную: пароль БД
       - key: DB_DATABASE
-        sync: false  # Установи вручную: tw_rotn
+        sync: false  # Установи вручную: имя базы (reel_boost для локальной разработки)
       - key: DB_SSL
         value: "true"  # Render требует SSL для PostgreSQL
       - key: screteKey

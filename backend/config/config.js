@@ -14,8 +14,9 @@ module.exports = {
         ? { ssl: { require: true, rejectUnauthorized: false } }
         : {},
   },
-  // Use the same configuration for production on Render.
-  // Render provides the credentials via environment variables.
+  // Use the same configuration for production.
+  // For local development: DB_HOST=localhost, DB_SSL=false
+  // For production (Render): DB_SSL=true, credentials via environment variables.
   production: {
     host: process.env.DB_HOST,
     username: process.env.DB_USERNAME,

@@ -390,3 +390,185 @@ export async function addReelComment(
     token ?? getBackendToken()
   );
 }
+
+// ============================================
+// Follow API
+// ============================================
+
+/** Follow or unfollow a user */
+export async function followUnfollow(
+  userId: number,
+  token?: string | null
+): Promise<void> {
+  await request(
+    "POST",
+    "/api/follow/follow-unfollow",
+    { user_id: userId },
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+// ============================================
+// Twitch-style Streaming API
+// ============================================
+
+export interface TwitchStream {
+  stream_id: number;
+  title: string;
+  thumbnail: string | null;
+  ingress_id: string | null;
+  server_url: string | null;
+  stream_key: string | null;
+  is_live: boolean;
+  is_chat_enabled: boolean;
+  is_chat_delayed: boolean;
+  is_chat_followers_only: boolean;
+  user_id: number;
+  User?: StreamUser;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StreamUser {
+  user_id: number;
+  user_name: string;
+  full_name: string;
+  profile_pic: string;
+  bio: string;
+  profile_verification_status: boolean;
+  followersCount?: number;
+}
+
+export interface StreamsResponse {
+  Records: TwitchStream[];
+  Pagination: {
+    total_pages: number;
+    total_records: number;
+    current_page: number;
+    records_per_page: number;
+  };
+}
+
+export interface StreamPageData {
+  stream: TwitchStream;
+  user: StreamUser;
+  isFollowing: boolean;
+}
+
+/** Get all streams (live first, then offline) */
+export async function getAllStreams(
+  page = 1,
+  pageSize = 20,
+  token?: string | null
+): Promise<StreamsResponse> {
+  return request<StreamsResponse>(
+    "POST",
+    "/api/twitch-stream/streams",
+    { page, pageSize },
+    undefined,
+    token ?? null
+  );
+}
+
+/** Get only live streams */
+export async function getLiveStreams(
+  page = 1,
+  pageSize = 20,
+  token?: string | null
+): Promise<StreamsResponse> {
+  return request<StreamsResponse>(
+    "POST",
+    "/api/twitch-stream/live",
+    { page, pageSize },
+    undefined,
+    token ?? null
+  );
+}
+
+/** Get stream by username (for stream viewing page) */
+export async function getStreamByUsername(
+  username: string,
+  token?: string | null
+): Promise<StreamPageData> {
+  return request<StreamPageData>(
+    "GET",
+    `/api/twitch-stream/stream/${username}`,
+    undefined,
+    undefined,
+    token ?? null
+  );
+}
+
+/** Get current user's stream settings */
+export async function getMyStream(token?: string | null): Promise<{ stream: TwitchStream }> {
+  return request<{ stream: TwitchStream }>(
+    "GET",
+    "/api/twitch-stream/my-stream",
+    undefined,
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+/** Update stream settings */
+export async function updateMyStream(
+  data: {
+    title?: string;
+    thumbnail?: string;
+    is_chat_enabled?: boolean;
+    is_chat_delayed?: boolean;
+    is_chat_followers_only?: boolean;
+  },
+  token?: string | null
+): Promise<{ stream: TwitchStream }> {
+  return request<{ stream: TwitchStream }>(
+    "PUT",
+    "/api/twitch-stream/my-stream",
+    data,
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+/** Create ingress connection (RTMP or WHIP) */
+export async function createIngress(
+  ingressType: "RTMP" | "WHIP" = "RTMP",
+  token?: string | null
+): Promise<{ ingress_id: string; server_url: string; stream_key: string }> {
+  return request<{ ingress_id: string; server_url: string; stream_key: string }>(
+    "POST",
+    "/api/twitch-stream/ingress",
+    { ingress_type: ingressType },
+    undefined,
+    token ?? getBackendToken()
+  );
+}
+
+/** Create viewer token for watching a stream */
+export async function createViewerToken(
+  hostUserId: number,
+  token?: string | null
+): Promise<{ token: string }> {
+  return request<{ token: string }>(
+    "POST",
+    "/api/twitch-stream/viewer-token",
+    { host_user_id: hostUserId },
+    undefined,
+    token ?? null
+  );
+}
+
+/** Block/kick user from stream */
+export async function blockFromStream(
+  participantId: string,
+  token?: string | null
+): Promise<void> {
+  await request(
+    "POST",
+    "/api/twitch-stream/block-from-stream",
+    { participant_id: participantId },
+    undefined,
+    token ?? getBackendToken()
+  );
+}

@@ -11,7 +11,15 @@ import Link from "next/link";
 const NavigationSidebar = async () => {
   const profile = await currentProfile();
   const token = (await cookies()).get("backend_token")?.value ?? null;
-  const servers = token ? await getServers(token) : [];
+  let servers = [];
+  if (token) {
+    try {
+      servers = await getServers(token);
+    } catch (error) {
+      // Пользователь не авторизован или ошибка - просто пустой список
+      servers = [];
+    }
+  }
   const serverList = Array.isArray(servers) ? servers : [];
 
   return (
