@@ -111,8 +111,8 @@ export async function getDiscordProfile(token?: string | null): Promise<{
 }
 
 // Servers. Pass token when calling from server.
-export async function getServers(token?: string | null) {
-  return request("GET", DISCORD_PREFIX + "/servers", undefined, undefined, token);
+export async function getServers(token?: string | null): Promise<Server[]> {
+  return request<Server[]>("GET", DISCORD_PREFIX + "/servers", undefined, undefined, token);
 }
 
 export async function getServer(serverId: string, token?: string | null): Promise<Server | null> {

@@ -1,5 +1,6 @@
 import { currentProfile } from "@/lib/current-profile";
 import { getServers } from "@/lib/backend-api";
+import type { Server } from "@/types";
 import React from "react";
 import { NavigationAction } from "./navigation-action";
 import { Separator } from "@/components/ui/separator";
@@ -11,10 +12,10 @@ import Link from "next/link";
 const NavigationSidebar = async () => {
   const profile = await currentProfile();
   const token = (await cookies()).get("backend_token")?.value ?? null;
-  let servers = [];
+  let servers: Server[] = [];
   if (token) {
     try {
-      servers = await getServers(token);
+      servers = (await getServers(token)) ?? [];
     } catch (error) {
       // Пользователь не авторизован или ошибка - просто пустой список
       servers = [];
@@ -28,7 +29,7 @@ const NavigationSidebar = async () => {
       <Separator className="h-[2px] bg-zinc-300 dark:bg-zinc-700 rounded-md w-10 mx-auto" />
       <ScrollArea className="flex-1 w-full">
         {serverList.map(
-          (server: { id: string; imageUrl: string; name: string }) => (
+          (server: Server) => (
             <div key={server.id} className="mb-4">
               <NavigationItem
                 id={server.id}

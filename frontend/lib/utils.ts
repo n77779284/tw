@@ -1,12 +1,12 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { UseFormReturn } from "react-hook-form";
+import type { FieldValues, UseFormReturn } from "react-hook-form";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function createSubmitHandlerWithZodFallback<T>(
+export function createSubmitHandlerWithZodFallback<T extends FieldValues>(
   form: UseFormReturn<T>,
   onSubmit: (data: T) => void | Promise<void>
 ) {

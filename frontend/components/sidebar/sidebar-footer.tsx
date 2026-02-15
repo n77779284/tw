@@ -14,7 +14,7 @@ export function SidebarFooter({ profile }: SidebarFooterProps) {
       <div className="flex items-center gap-2 justify-between w-full">
         {profile ? (
           <div className="flex items-center gap-3">
-            <UserButton name={profile.name.trim()} imageUrl={profile.imageUrl} />
+            <UserButton name={profile.name.trim()} imageUrl={profile.imageUrl ?? undefined} />
             <span className="text-sm font-medium text-primary">
               @{profile.name.trim()}
             </span>
