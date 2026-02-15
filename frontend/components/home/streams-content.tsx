@@ -90,14 +90,14 @@ export function StreamsContent() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 gap-6 overflow-auto">
-      <div className="flex justify-between items-center shrink-0">
+      {/* <div className="flex justify-between items-center shrink-0">
         <h2 className="text-lg font-semibold">Стримы</h2>
         <Link href="/streams">
           <Button variant="outline" size="sm">
             Все стримы
           </Button>
         </Link>
-      </div>
+      </div> */}
 
       {liveStreams.length > 0 && (
         <div>

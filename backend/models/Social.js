@@ -83,6 +83,12 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.ARRAY(DataTypes.STRING),
       allowNull: true,
     },
+    server_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: { model: "Discord_server", key: "id" },
+      onDelete: "SET NULL",
+    },
   });
   Social.associate = function (models) {
     Social.belongsTo(models.User, {
@@ -90,6 +96,10 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       defaultValue: 0,
       onDelete: 'CASCADE'
+    })
+    Social.belongsTo(models.Discord_server, {
+      foreignKey: "server_id",
+      onDelete: "SET NULL",
     })
     Social.hasMany(models.Taged_user, {
       foreignKey: "social_id",

@@ -28,6 +28,9 @@ module.exports = (sequelize, DataTypes) => {
     Discord_server.hasMany(models.Discord_member, { foreignKey: "server_id" });
     Discord_server.hasMany(models.Discord_channel, { foreignKey: "server_id" });
     Discord_server.hasOne(models.Featured_server, { foreignKey: "server_id" });
+    if (models.Social) {
+      Discord_server.hasMany(models.Social, { foreignKey: "server_id" });
+    }
   };
 
   return Discord_server;

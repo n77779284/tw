@@ -94,3 +94,57 @@ body,
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ——— Адаптив аудио/видео каналов (LiveKit MediaRoom) ——— */
+.media-room-container {
+  min-height: 0;
+  contain: layout;
+}
+
+/* Контейнер конференции на всю высоту */
+.media-room-container [data-lk-theme] {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lk-video-conference,
+.lk-video-conference-inner {
+  min-height: 0;
+}
+
+.lk-focus-layout-wrapper,
+.lk-grid-layout-wrapper {
+  min-height: 0;
+}
+
+/* Мобильные: компактная панель управления и safe area */
+@media (max-width: 768px) {
+  .media-room-container {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .lk-control-bar {
+    padding: 0.5rem 0.75rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .lk-grid-layout-wrapper,
+  .lk-focus-layout-wrapper {
+    height: calc(100% - var(--lk-control-bar-height, 69px));
+  }
+}
+
+@media (max-width: 480px) {
+  .lk-video-conference-inner {
+    padding: 0.25rem;
+  }
+  .lk-focus-layout,
+  .lk-grid-layout {
+    padding: 0.25rem;
+    gap: 0.25rem;
+  }
+}

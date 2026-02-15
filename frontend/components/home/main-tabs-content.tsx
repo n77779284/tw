@@ -7,11 +7,11 @@ import { getTabFromSearchParams } from "./main-tabs";
 import { OpeningContent } from "./opening-content";
 import { ReelsContent } from "./reels-content";
 import { StreamsContent } from "./streams-content";
+import { ExploreContent } from "./explore-content";
 
 export function MainTabsContent() {
   const searchParams = useSearchParams();
   const activeTab = getTabFromSearchParams(searchParams);
-  const { onOpen } = useModal();
 
   return (
     <div className="flex-1 flex flex-col min-h-0 p-4">
@@ -27,8 +27,8 @@ export function MainTabsContent() {
         </div>
       )}
       {activeTab === "EXPLORE" && (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
-          EXPLORE
+        <div className="flex-1 flex flex-col min-h-0 min-w-0">
+          <ExploreContent />
         </div>
       )}
     </div>

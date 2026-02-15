@@ -13,6 +13,8 @@ const { deleteNotification } = require("../../service/repository/notification.se
 const { getSave } = require("../../service/repository/Save.service");
 const { createSocial, getSocial, deleteSocial, updateSocial, getFollowerSocials } = require("../../service/repository/SocialMedia.service");
 const { getUser, updateUser } = require("../../service/repository/user.service");
+const discordService = require("../../service/repository/Discord.service");
+const db = require("../../../models");
 const { Op, Sequelize } = require('sequelize');
 
 
@@ -125,6 +127,7 @@ async function uploadSocial(req, res) {
       "aspect_ratio",
       "video_hight",
       "music_id",
+      "server_id",
     ];    
     let filteredData;
     try {
@@ -168,6 +171,21 @@ async function uploadSocial(req, res) {
 
     /* ---------- CREATE REEL ---------- */
     if (social_type === "reel") {
+      const serverId = filteredData.server_id;
+      if (!serverId || typeof serverId !== "string") {
+        return generalResponse(res, {}, "Укажите сервер для публикации шортса", false, true);
+      }
+      const profile = await db.Discord_profile.findOne({ where: { user_id } });
+      if (!profile) {
+        return generalResponse(res, {}, "Создайте профиль Discord (войдите в приложение)", false, true);
+      }
+      const member = await db.Discord_member.findOne({
+        where: { profile_id: profile.id, server_id: serverId },
+      });
+      if (!member) {
+        return generalResponse(res, {}, "Вы не состоите в этом сервере", false, true);
+      }
+
       filteredData.reel_thumbnail = post_media;
 
       const reel = await createSocial(filteredData);
@@ -252,7 +270,7 @@ async function showSocials(req, res) {
         let allowedUpdateFieldsMandatory = [];
         let allowedUpdateFields = [];
 
-        allowedUpdateFields = ['social_id', 'social_type', 'country', 'location', 'taged', 'user_id', 'hashtag', 'music_id']
+        allowedUpdateFields = ['social_id', 'social_type', 'country', 'location', 'taged', 'user_id', 'hashtag', 'music_id', 'server_id']
         let filteredData;
         try {
             filteredData = updateFieldsFilter(req.body, allowedUpdateFields);
@@ -458,7 +476,7 @@ async function showSocialswithoutauth(req, res) {
         let allowedUpdateFieldsMandatory = [];
         let allowedUpdateFields = [];
 
-        allowedUpdateFields = ['social_id', 'social_type', 'country', 'location', 'taged', 'user_id', 'hashtag', 'music_id']
+        allowedUpdateFields = ['social_id', 'social_type', 'country', 'location', 'taged', 'user_id', 'hashtag', 'music_id', 'server_id']
         let filteredData;
         try {
             filteredData = updateFieldsFilter(req.body, allowedUpdateFields);

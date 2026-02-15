@@ -57,6 +57,23 @@ async function getServersByProfileId(profileId) {
   });
 }
 
+/** Servers where the user is a member (for reel upload, sidebar, etc.) */
+async function getServersWhereMember(profileId) {
+  const members = await db.Discord_member.findAll({
+    where: { profile_id: profileId },
+    attributes: ["server_id"],
+  });
+  const serverIds = [...new Set(members.map((m) => m.server_id).filter(Boolean))];
+  if (serverIds.length === 0) return [];
+  return db.Discord_server.findAll({
+    where: { id: serverIds },
+    include: [
+      { model: db.Discord_channel, as: "Discord_channels" },
+      { model: db.Discord_member, as: "Discord_members", include: [{ model: db.Discord_profile, as: "Discord_profile" }] },
+    ],
+  });
+}
+
 async function getServerById(serverId, profileId) {
   const server = await db.Discord_server.findByPk(serverId, {
     include: [
@@ -367,6 +384,7 @@ module.exports = {
   getOrCreateProfile,
   createServer,
   getServersByProfileId,
+  getServersWhereMember,
   getServerById,
   getServerByIdPublic,
   getServerByInviteCode,

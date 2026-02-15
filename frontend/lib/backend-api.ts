@@ -237,21 +237,20 @@ export async function createDirectMessage(body: { conversationId: string; conten
 }
 
 // Reels (ReelBoost social API)
-/** Get reels feed. Uses auth endpoint if token present, otherwise no-auth. */
-export async function getReels(page = 1, token?: string | null): Promise<ReelsResponse> {
+/** Get reels feed. Uses auth endpoint if token present, otherwise no-auth. serverId = filter by Discord server (null = all). */
+export async function getReels(page = 1, token?: string | null, serverId?: string | null): Promise<ReelsResponse> {
   const t = token !== undefined ? token : getBackendToken();
+  const baseAuth = { social_type: "reel", page, pageSize: 10 };
+  const baseNoAuth = { social_type: "reel", page, pageSize: 10, order: "random" };
   if (t) {
     return request<ReelsResponse>("POST", "/api/social/get-social", {
-      social_type: "reel",
-      page,
-      pageSize: 10,
+      ...baseAuth,
+      ...(serverId ? { server_id: serverId } : {}),
     }, undefined, t);
   }
   return request<ReelsResponse>("POST", "/api/social/get-social-noauth", {
-    social_type: "reel",
-    page,
-    pageSize: 10,
-    order: "random",
+    ...baseNoAuth,
+    ...(serverId ? { server_id: serverId } : {}),
   }, undefined, null);
 }
 
@@ -291,9 +290,10 @@ export async function uploadFileToPresignedUrl(
   if (!res.ok) throw new Error(`Ошибка загрузки в хранилище: ${res.status}`);
 }
 
-/** Upload reel (S3 flow: thumbnail + video URLs). Requires auth. */
+/** Upload reel (S3 flow: thumbnail + video URLs). Requires auth. server_id = Discord server for the short. */
 export async function uploadReel(body: {
   social_type: "reel";
+  server_id: string;
   social_desc?: string;
   location?: string;
   music_id?: number | null;
@@ -311,6 +311,7 @@ export async function uploadReel(body: {
     },
     body: JSON.stringify({
       social_type: "reel",
+      server_id: body.server_id,
       social_desc: body.social_desc ?? "",
       location: body.location ?? "",
       music_id: body.music_id ?? null,

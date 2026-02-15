@@ -3,7 +3,6 @@
 import { Hash } from "lucide-react";
 import { MobileToggle } from "../mobile-toggel";
 import { UserAvtar } from "../user-avtar";
-import { SocketIndicator } from "../socket-indicator";
 import { ChatVideoButton } from "./chat-video-button";
 import { ChatHeaderTab } from "./chat-header.model";
 import { ReactNode } from "react";
@@ -74,10 +73,10 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             const tabKey = tab.key || tab.label;
             const isActive = tab.active ?? false;
             const baseClasses =
-              "text-md font-semibold pr-2 pl-1 flex items-center h-8 gap-2 rounded-md transition-colors shrink-0";
+              "text-md font-semibold px-2 flex items-center h-8 gap-2 rounded-md transition-colors shrink-0";
             const activeClasses = isActive
-              ? "bg-[rgb(16,185,129)] text-white hover:bg-[rgb(13,148,102)]"
-              : "bg-[rgb(16,185,129)] text-white hover:bg-[rgb(13,148,102)]";
+              ? "bg-emerald-500 text-white hover:bg-emerald-600"
+              : "bg-zinc-200 dark:bg-zinc-600 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-zinc-500";
             const disabledClasses = tab.disabled
               ? "opacity-50 cursor-not-allowed"
               : "";
@@ -99,7 +98,6 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         </div>
         <div className="ml-auto flex items-center">
           {type === "conversation" && <ChatVideoButton />}
-          {!!serverId && <SocketIndicator />}
         </div>
       </div>
     </div>

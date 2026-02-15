@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,10 +10,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useModal } from "@/hooks/use-modal-store";
-import { uploadReel, getBackendToken } from "@/lib/backend-api";
+import { uploadReel, getServers, getBackendToken } from "@/lib/backend-api";
+import type { Server } from "@/types";
 import { uploadFiles } from "@/lib/uploadthing";
 import { generateVideoThumbnail, dataUrlToFile } from "@/lib/video-thumbnail";
 import { Upload, Film, Loader2 } from "lucide-react";
@@ -28,9 +35,10 @@ export function UploadReelModal() {
   const { isOpen, onClose, type } = useModal();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [servers, setServers] = useState<Server[]>([]);
+  const [serverId, setServerId] = useState<string>("");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
-  const [location, setLocation] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,12 +46,27 @@ export function UploadReelModal() {
   const isModalOpen = isOpen && type === "uploadReel";
 
   const resetForm = useCallback(() => {
+    setServerId("");
     setVideoFile(null);
     setCaption("");
-    setLocation("");
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, []);
+
+  useEffect(() => {
+    if (isModalOpen) {
+      const token = getBackendToken();
+      if (token) {
+        getServers(token).then((data) => {
+          const list = Array.isArray(data) ? data : data ?? [];
+          setServers(list);
+          if (list.length > 0) setServerId((prev) => (list.some((s) => s.id === prev) ? prev : list[0].id));
+        }).catch(() => setServers([]));
+      } else {
+        setServers([]);
+      }
+    }
+  }, [isModalOpen]);
 
   const handleClose = useCallback(() => {
     resetForm();
@@ -86,6 +109,10 @@ export function UploadReelModal() {
   }, []);
 
   const handleSubmit = useCallback(async () => {
+    if (!serverId) {
+      setError("Выберите сервер для публикации");
+      return;
+    }
     if (!videoFile) {
       setError("Выберите или перетащите видео");
       return;
@@ -122,8 +149,9 @@ export function UploadReelModal() {
       await uploadReel(
         {
           social_type: "reel",
+          server_id: serverId,
           social_desc: caption.trim(),
-          location: location.trim(),
+          location: "",
           file_media_1: thumbUrl,
           file_media_2: videoUrl,
         },
@@ -137,7 +165,7 @@ export function UploadReelModal() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [videoFile, caption, location, handleClose]);
+  }, [serverId, videoFile, caption, handleClose]);
 
   return (
     <Dialog open={isModalOpen} onOpenChange={(open) => !open && handleClose()}>
@@ -150,6 +178,32 @@ export function UploadReelModal() {
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label>Сервер</Label>
+            <Select value={serverId} onValueChange={setServerId} required>
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="Выберите сервер для публикации" />
+              </SelectTrigger>
+              <SelectContent>
+                {servers.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    <span className="flex items-center gap-2">
+                      {s.imageUrl ? (
+                        <img src={s.imageUrl} alt="" className="h-5 w-5 rounded-full object-cover" />
+                      ) : null}
+                      {s.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {servers.length === 0
+                ? "Создайте или вступите в сервер, чтобы публиковать шортсы"
+                : "Шортс будет опубликован в выбранном сервере"}
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label>Видео</Label>
             <input
@@ -210,17 +264,6 @@ export function UploadReelModal() {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reel-location">Место (необязательно)</Label>
-            <Input
-              id="reel-location"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Город или место"
-              className="bg-background"
-            />
-          </div>
-
           {error && (
             <p className="text-sm text-destructive" role="alert">
               {error}
@@ -235,7 +278,7 @@ export function UploadReelModal() {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={!videoFile || isSubmitting}
+            disabled={!serverId || !videoFile || isSubmitting}
           >
             {isSubmitting ? (
               <>

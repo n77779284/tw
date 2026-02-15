@@ -31,5 +31,6 @@ export async function GET(req: NextRequest) {
 
   at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true });
 
-  return NextResponse.json({ token: at.toJwt() });
+  const jwt = await at.toJwt();
+  return NextResponse.json({ token: jwt });
 }

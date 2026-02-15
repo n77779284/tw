@@ -36,7 +36,6 @@ import { Button } from "@/components/ui/button";
 import { useParams, useRouter } from "next/navigation";
 import { useModal } from "@/hooks/use-modal-store";
 import { useEffect } from "react";
-import FileUpload from "../file-upload";
 
 const CHANNEL_TYPES = ["TEXT", "AUDIO", "VIDEO"] as const;
 
@@ -49,8 +48,6 @@ const formSchema = z.object({
       error: "Channel Name cannot be 'general'",
     }),
   type: z.enum(CHANNEL_TYPES),
-  imageUrl: z.string().optional(),
-  bannerUrl: z.string().optional(),
 });
 
 const CreateChannelModal = () => {
@@ -70,8 +67,6 @@ const CreateChannelModal = () => {
     defaultValues: {
       name: "",
       type: channelType || "TEXT",
-      imageUrl: "",
-      bannerUrl: "",
     },
   });
 
@@ -97,8 +92,6 @@ const CreateChannelModal = () => {
       await axios.post(url, {
         name: values.name,
         type: values.type,
-        imageUrl: values.imageUrl || undefined,
-        bannerUrl: values.bannerUrl || undefined,
       });
       routes.refresh();
       onClose();
@@ -116,16 +109,16 @@ const CreateChannelModal = () => {
 
   return (
     <Dialog open={isModalOpen} onOpenChange={handleModalClose}>
-      <DialogContent className="bg-white text-black p-0 overflow-hidden">
-        <DialogHeader className="pt-8 px-6">
+      <DialogContent className="bg-white text-black p-0 max-h-[90vh] flex flex-col">
+        <DialogHeader className="pt-8 px-6 shrink-0">
           <DialogTitle className="text-2xl text-center font-bold">
             Create a Channel
           </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <div className="space-y-8 px-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0">
+            <div className="space-y-6 p-6 overflow-y-auto flex-1 min-h-0">
               <FormField
                 control={form.control}
                 name="name"
@@ -149,50 +142,12 @@ const CreateChannelModal = () => {
 
               <FormField
                 control={form.control}
-                name="imageUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
-                      Иконка канала
-                    </FormLabel>
-                    <FormControl>
-                      <FileUpload
-                        endpoint="channelImage"
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                        variant="avatar"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="bannerUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
-                      Баннер канала
-                    </FormLabel>
-                    <FormControl>
-                      <FileUpload
-                        endpoint="channelImage"
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                        variant="banner"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Channel Type</FormLabel>
+                    <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
+                      Channel Type
+                    </FormLabel>
                     <Select
                       disabled={isLoading}
                       onValueChange={field.onChange}
@@ -221,7 +176,7 @@ const CreateChannelModal = () => {
                 )}
               />
             </div>
-            <DialogFooter className="flex bg-gray-100 px-6 py-4">
+            <DialogFooter className="flex bg-gray-100 px-6 py-4 shrink-0">
               <Button variant="primary" disabled={isLoading}>
                 Create
               </Button>

@@ -28,7 +28,7 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
   if (!server || !channel) return redirect("/");
 
   return (
-    <div className="bg-white dark:bg-[#313338] flex flex-col h-full">
+    <div className="bg-white dark:bg-[#313338] flex flex-col h-full min-h-0">
       <ChatHeader
         name={channel.name}
         serverId={channel.serverId || serverId}
@@ -72,22 +72,26 @@ const ChannelId: React.FC<ChannelIdProps> = async ({
         </>
       )}
       {channel.type === "AUDIO" && (
-        member ? (
-          <MediaRoom audio={true} video={false} chatId={channel.id} userName={profile!.name} />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            Войдите, чтобы подключиться к голосовому каналу
-          </div>
-        )
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {member ? (
+            <MediaRoom audio={true} video={false} chatId={channel.id} userName={profile!.name} />
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-muted-foreground p-4">
+              Войдите, чтобы подключиться к голосовому каналу
+            </div>
+          )}
+        </div>
       )}
       {channel.type === "VIDEO" && (
-        member ? (
-          <MediaRoom audio={true} video={true} chatId={channel.id} userName={profile!.name} />
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            Войдите, чтобы подключиться к видеоканалу
-          </div>
-        )
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {member ? (
+            <MediaRoom audio={true} video={true} chatId={channel.id} userName={profile!.name} />
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-muted-foreground p-4">
+              Войдите, чтобы подключиться к видеоканалу
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

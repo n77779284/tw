@@ -104,7 +104,7 @@ export function OpeningContent() {
               )}
             </div>
             <div className="pt-8 pb-4 p-5 relative flex flex-col gap-4 dark:color-[#d1d1d1] color-[#000000]">
-              <div className="absolute top-[-30px] left-[15px] border-4 border-[#F2F3F5] dark:border-[#2B2D31] rounded-[15px]">
+              <div className="absolute top-[-30px] left-[15px] p-1 bg-[#F2F3F5] dark:bg-[#2B2D31] rounded-[15px]">
                 <img
                   src={server.imageUrl}
                   alt="icon"

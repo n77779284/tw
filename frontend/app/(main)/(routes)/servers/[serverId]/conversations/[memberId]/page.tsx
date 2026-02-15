@@ -34,7 +34,7 @@ const MemberIdPage: React.FC<MemberIdPageProps> = async ({
   if (!otherMember?.profile) return redirect(`/servers/${serverId}`);
 
   return (
-    <div className="bg-white dark:bg-[#313338] flex flex-col h-full">
+    <div className="bg-white dark:bg-[#313338] flex flex-col h-full min-h-0">
       <ChatHeader
         name={otherMember.profile.name}
         type="conversation"
@@ -44,7 +44,9 @@ const MemberIdPage: React.FC<MemberIdPageProps> = async ({
         serverSidebar={<ServerSidebar serverId={serverId} />}
       />
       {video && (
-        <MediaRoom audio={true} video={true} chatId={conversation.id} userName={profile.name} />
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <MediaRoom audio={true} video={true} chatId={conversation.id} userName={profile.name} />
+        </div>
       )}
       {!video && (
         <>

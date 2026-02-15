@@ -42,7 +42,7 @@ async function createServer(req, res) {
 async function getServers(req, res) {
   try {
     const profile = await discordService.getOrCreateProfile(req.userData.user_id, req.userData);
-    const servers = await discordService.getServersByProfileId(profile.id);
+    const servers = await discordService.getServersWhereMember(profile.id);
     const data = servers.map((s) => discordService.toJSON(s));
     return generalResponse(res, data, "", true, false, 200);
   } catch (e) {
