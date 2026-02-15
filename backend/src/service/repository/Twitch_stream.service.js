@@ -61,39 +61,54 @@ async function getStreamByIngressId(ingressId) {
 }
 
 /**
- * Atomically clear ingress_id from all users except current user, then set it for current user
- * Uses a single atomic SQL statement to prevent race conditions
+ * Atomically clear ingress_id from any row that has it, then set it for the current user's single stream row.
+ * Uses a transaction and updates by primary key so only one row gets the ingress_id (avoids unique violation
+ * when there are duplicate user_id rows or different PG/CTE behavior on Render).
  */
 async function setIngressIdAtomically(userId, ingressId, serverUrl, streamKey, transaction = null) {
+  const t = transaction || await sequelize.transaction();
+  const shouldCommit = !transaction;
+
   try {
-    // Use a single atomic SQL statement that does both operations
-    // This prevents race conditions by executing everything in one database operation
-    // The query uses a CTE to first clear ingress_id from others, then set it for current user
-    const atomicQuery = `
-      WITH cleared AS (
-        UPDATE "Twitch_streams"
-        SET "ingress_id" = NULL, "server_url" = NULL, "stream_key" = NULL, "updatedAt" = NOW()
-        WHERE "ingress_id" = :ingressId AND "user_id" != :userId
-        RETURNING "user_id"
-      )
-      UPDATE "Twitch_streams"
-      SET "ingress_id" = :ingressId, "server_url" = :serverUrl, "stream_key" = :streamKey, "updatedAt" = NOW()
-      WHERE "user_id" = :userId
-    `;
+    // 1) Clear this ingress_id from any row (frees the unique slot)
+    await sequelize.query(
+      `UPDATE "Twitch_streams"
+       SET "ingress_id" = NULL, "server_url" = NULL, "stream_key" = NULL, "updatedAt" = NOW()
+       WHERE "ingress_id" = :ingressId`,
+      {
+        replacements: { ingressId },
+        type: sequelize.QueryTypes.RAW,
+        transaction: t,
+      }
+    );
 
-    const queryOptions = {
-      replacements: { ingressId, userId, serverUrl, streamKey },
-      type: sequelize.QueryTypes.RAW,
-    };
-
-    if (transaction) {
-      queryOptions.transaction = transaction;
+    // 2) Get exactly one stream row for this user (by PK to avoid updating multiple rows)
+    const stream = await Twitch_stream.findOne({
+      where: { user_id: userId },
+      transaction: t,
+    });
+    if (!stream) {
+      if (shouldCommit) await t.rollback();
+      throw new Error(`No Twitch_stream found for user_id ${userId}`);
     }
 
-    await sequelize.query(atomicQuery, queryOptions);
-    
-    return await getStreamByUserId(userId, transaction);
+    // 3) Update only this row by primary key (single row → no unique violation)
+    await Twitch_stream.update(
+      {
+        ingress_id: ingressId,
+        server_url: serverUrl,
+        stream_key: streamKey,
+      },
+      {
+        where: { stream_id: stream.stream_id },
+        transaction: t,
+      }
+    );
+
+    if (shouldCommit) await t.commit();
+    return await getStreamByUserId(userId, shouldCommit ? null : t);
   } catch (error) {
+    if (shouldCommit) await t.rollback().catch(() => {});
     console.error("Error setting ingress_id atomically:", error);
     throw error;
   }

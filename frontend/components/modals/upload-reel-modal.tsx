@@ -58,7 +58,7 @@ export function UploadReelModal() {
       const token = getBackendToken();
       if (token) {
         getServers(token).then((data) => {
-          const list = Array.isArray(data) ? data : data ?? [];
+          const list = Array.isArray(data) ? data : [];
           setServers(list);
           if (list.length > 0) setServerId((prev) => (list.some((s) => s.id === prev) ? prev : list[0].id));
         }).catch(() => setServers([]));

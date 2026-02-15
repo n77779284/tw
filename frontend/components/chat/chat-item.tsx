@@ -199,7 +199,7 @@ export const ChatItem: React.FC<ChatItemProps> = ({
                         <div className="relative w-full">
                           <Input
                             disabled={isLoading}
-                            className="p-2 bg-zinc-200/90 dark:bg-zinc-700/75 border-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0 textzinc-600 dark:text-zinc-200"
+                            className="p-2 bg-zinc-200/90 dark:bg-zinc-700/75 border-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-zinc-600 dark:text-zinc-200"
                             placeholder="Edited message..."
                             {...field}
                           />
@@ -213,7 +213,7 @@ export const ChatItem: React.FC<ChatItemProps> = ({
                 </Button>
               </form>
               <span className="text-[10px] mt-1 text-zinc-400">
-                Press escape to cancle, enter to save
+                Press escape to cancel, enter to save
               </span>
             </Form>
           )}

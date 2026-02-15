@@ -202,16 +202,19 @@ async function default_entries() {
         const config = await getConfig({ config_id: 1 });
 
         if (!config) {
-
-
             await createConfig(project_config_data);
         }
 
 
-        // avatar default Values 
-        const avatar_data = await getAvatars()
-
-        if (avatar_data.Pagination.total_records < 9) {
+        // avatar default Values
+        let avatar_data;
+        try {
+            avatar_data = await getAvatars();
+        } catch (e) {
+            avatar_data = { Records: [], Pagination: { total_records: 0 } };
+        }
+        const avatarTotal = avatar_data?.Pagination?.total_records ?? 0;
+        if (avatarTotal < 9) {
             for (let index = 0; index < 5; index++) {
                 data = {
                     name: `male-avatar-${index + 1}`,
@@ -248,11 +251,11 @@ async function default_entries() {
         const is_admin = await getAdmin({ admin_id: 1 });
 
         if (!is_admin) {
-            const new_admin = Admin.create(admin_data)
+            await Admin.create(admin_data);
         }
 
 
-        // Transaction_conf 
+        // Transaction_conf
         const transaction_conf_data = {
             tax: 25,
             admin_margin: 25,
@@ -260,15 +263,18 @@ async function default_entries() {
             coin_value_per_1_currency: 1,
             transaction_type: "withdrawal",
             status: true
+        };
+        let transaction_conf;
+        try {
+            transaction_conf = await gettransaction_conf({
+                transaction_conf_id: 1,
+            });
+        } catch (e) {
+            transaction_conf = { Pagination: { total_records: 0 } };
         }
-        const transaction_conf = await gettransaction_conf({
-            transaction_conf_id: 1,
-
-        })
-        if (transaction_conf.Pagination.total_records <= 0) {
-            const new_transaction_conf = create_transaction_conf(
-                transaction_conf_data
-            )
+        const txTotal = transaction_conf?.Pagination?.total_records ?? 0;
+        if (txTotal <= 0) {
+            await create_transaction_conf(transaction_conf_data);
         }
         // Keywords 
     } catch (error) {

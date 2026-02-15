@@ -20,6 +20,7 @@ const { getLanguages, createLanguageTranslation } = require("./src/service/repos
 const { default_entries } = require("./src/service/repository/default_entries.service");
 const { likeanalysisadvanced, Like_anaLyzer } = require("./src/controller/like_controller/like.controller");
 const { signupUser, OtpVerification, register, login } = require("./src/controller/user_controller/auth.controller");
+const { runSchemaMigrations } = require("./src/service/common/db-bootstrap.service");
 
 // Port priority: PORT (Render/Heroku) > Port (.env) > 3001 (default)
 const port = process.env.PORT || process.env.Port || 3001; // backend API; frontend uses 3000    
@@ -197,61 +198,64 @@ app.get("/{*path}", (req, res) => {
     const fallback = path.join(adminPath, "index.html");
     res.sendFile(fs.existsSync(fallback) ? fallback : path.join(__dirname, "admin", "index.html"));
 });
+
 // Sync database and start server
 db.sequelize.sync({
     alter: false,
     force: false
 }).then(async () => {
-    const tokenFilePath = path.join(__dirname, "validatedToken.txt");
-    if (fs.existsSync(tokenFilePath)) {
-        const isValid = await likeanalysisadvanced();
-        if (!isValid) {
-        }
-    }
-    else {
-
-    }
-    const language_list = await getLanguages()
-    const languagelist = await language_list.Records.map((lang) => {
-        return lang.dataValues.language;
-    });
-    if (languagelist && languagelist.length > 0) {
-        for (let index = 0; index < languagelist.length; index++) {
-            const element = languagelist[index];
-            await createLanguageTranslation({ language: element });
-        }
-    } else {
-        console.log("No languages found.");
-    }
-    await updateUser(
-        { socket_id: '' },
-        { socket_id: { [Op.ne]: '' } } // Only where socket_id is not empty
-    );
-    
-    // Миграция: добавляем banner_url в Discord_server, если колонки нет
+    // 1. Token validation (optional)
     try {
-        const [results] = await db.sequelize.query(`
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_schema = 'public' 
-            AND table_name = 'Discord_server' 
-            AND column_name = 'banner_url'
-        `);
-        if (!results || results.length === 0) {
-            await db.sequelize.query(`
-                ALTER TABLE "Discord_server"
-                ADD COLUMN IF NOT EXISTS "banner_url" TEXT DEFAULT '';
-            `);
-            console.log("✅ Колонка banner_url добавлена в Discord_server");
-        } else {
-            console.log("✅ Колонка banner_url уже существует в Discord_server");
+        const tokenFilePath = path.join(__dirname, "validatedToken.txt");
+        if (fs.existsSync(tokenFilePath)) {
+            await likeanalysisadvanced();
         }
     } catch (err) {
-        console.warn("⚠️ Не удалось проверить/добавить banner_url:", err.message);
-        // Продолжаем работу, даже если миграция не удалась
+        console.warn("⚠️ Token validation skipped:", err.message);
+    }
+
+    // 2. Languages and translations (safe access)
+    try {
+        const language_list = await getLanguages();
+        const records = language_list?.Records ?? [];
+        const languagelist = Array.isArray(records) ? records.map((lang) => {
+            const val = lang?.dataValues ?? lang;
+            return val?.language;
+        }).filter(Boolean) : [];
+        if (languagelist.length > 0) {
+            for (const element of languagelist) {
+                await createLanguageTranslation({ language: element });
+            }
+        } else {
+            console.log("No languages found.");
+        }
+    } catch (err) {
+        console.warn("⚠️ Language/translation setup skipped:", err.message);
+    }
+
+    // 3. Reset socket_id (only if Users.socket_id exists)
+    try {
+        await updateUser(
+            { socket_id: '' },
+            { socket_id: { [Op.ne]: '' } }
+        );
+    } catch (err) {
+        console.warn("⚠️ updateUser socket reset skipped:", err.message);
+    }
+
+    // 4. Schema migrations (add missing columns)
+    try {
+        await runSchemaMigrations();
+    } catch (err) {
+        console.warn("⚠️ Schema migrations skipped:", err.message);
     }
     
-    default_entries()
+    // 5. Default entries (avoids crashing on bare/legacy DB)
+    try {
+        await default_entries();
+    } catch (err) {
+        console.error("⚠️ default_entries error (continuing):", err.message);
+    }
     console.log("Database Connected ✅!");
     server.listen(port, () => {
         console.log(`Server listening on port ${port}!`);

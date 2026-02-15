@@ -14,37 +14,13 @@ import {
 } from "lucide-react";
 import type { ReelRecord } from "@/types";
 import { formatDistanceToNow } from "date-fns";
+import { getVideoUrl, getVideoSrc } from "@/lib/reel-media";
 
 function getInitials(name: string): string {
   if (!name?.trim()) return "?";
   const parts = String(name).trim().split(/\s+/);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return String(name).slice(0, 2).toUpperCase();
-}
-
-/** Берём URL видео: original или первый с видео-URL (не превью). */
-function getVideoUrl(reel: ReelRecord): string | null {
-  const media = reel.Media ?? [];
-  const original = media.find((m) => (m as { is_original?: boolean }).is_original);
-  if (original?.media_location) return original.media_location;
-  const videoLike = media.find(
-    (m) =>
-      m.media_location &&
-      !/\.(jpg|jpeg|png|gif|webp)(\?|$)/i.test(m.media_location)
-  );
-  if (videoLike?.media_location) return videoLike.media_location;
-  return media[0]?.media_location ?? null;
-}
-
-/** URL для <video src>. utfs.io отдаём напрямую (CORS разрешён). Остальное — через прокси. */
-function getVideoSrc(url: string | null): string | null {
-  if (!url) return null;
-  // UploadThing (utfs.io) разрешает загрузку видео с любого origin — используем без прокси
-  if (url.includes("utfs.io")) return url;
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return `/api/proxy-media?url=${encodeURIComponent(url)}`;
-  }
-  return url;
 }
 
 interface ReelItemProps {

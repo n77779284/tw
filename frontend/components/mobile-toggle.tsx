@@ -11,10 +11,10 @@ interface MobileToggleProps {
   serverSidebar?: ReactNode;
 }
 
-export const MobileToggle: React.FC<MobileToggleProps> = ({ 
-  serverId, 
+export const MobileToggle: React.FC<MobileToggleProps> = ({
+  serverId,
   navigationSidebar,
-  serverSidebar 
+  serverSidebar,
 }) => {
   return (
     <Sheet>

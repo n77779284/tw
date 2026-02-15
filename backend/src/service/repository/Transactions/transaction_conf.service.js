@@ -21,17 +21,8 @@ async function gettransaction_conf(transaction_payload, pagination = { page: 1, 
         const offset = (Number(page) - 1) * Number(pageSize);
         const limit = Number(pageSize);
 
-        // Build the where condition--------------------------------------------------------
-        let wherecondition = { ...transaction_payload }; // Default to the provided payload
-
-        if (!transaction_payload.user_id) {
-            wherecondition = {
-                ...wherecondition,
-                user_id: {
-                    [Sequelize.Op.notIn]: excludedUserIds, // Exclude user_ids from the list
-                },
-            };
-        }
+        // Build the where condition — Transaction_conf has no user_id
+        const wherecondition = { ...transaction_payload };
 
         // Add pagination options to the payload
         const query = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatHeaderWrapper } from "@/components/chat/chat-header-wrapper";
+import { ChatHeader } from "@/components/chat/chat-header";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { getTabFromSearchParams } from "./main-tabs";
@@ -91,7 +91,7 @@ export const HomeChatHeader: React.FC<HomeChatHeaderProps> = ({
     : customTabs;
 
   return (
-    <ChatHeaderWrapper
+    <ChatHeader
       name={activeTab}
       type="channel"
       navigationSidebar={navigationSidebar}
